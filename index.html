@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Duel de Refrains</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14062b">
+<meta name="description" content="Jeu de duel musical sur un seul téléphone : blind test, paroles et Staraoké.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Refrains">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#14062b;--bg2:#2d1059;--txt:#fff;--mut:#cdbdf0;
+  --ok:#2fe38a;--ko:#ff4d5e;--gold:#ffd23f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg))}
+#app{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.hidden,[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--gold)}
+
+/* ---------- Boutons ---------- */
+.btn{border:0;border-radius:16px;padding:13px 16px;font-size:clamp(16px,2.6dvh,20px);font-weight:800;
+  background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 4px 0 #0006;width:100%;color:#fff}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #0006}
+.btn.ok{background:var(--ok);color:#04301a}
+.btn.ko{background:var(--ko);color:#fff}
+.btn.ghost{background:#ffffff1f;box-shadow:none}
+.btn.gold{background:linear-gradient(135deg,#ffd23f,#ff9d2e);color:#3a2300}
+.btn.xl{font-size:22px;padding:16px}
+.row{display:flex;gap:10px;width:100%}
+.row>*{flex:1}
+
+/* ---------- Réglages ---------- */
+.setup{overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);gap:14px;-webkit-overflow-scrolling:touch;user-select:auto;-webkit-user-select:auto}
+.logo{text-align:center;padding-top:4px}
+.logo img{width:84px;height:84px;border-radius:22px;box-shadow:0 8px 24px #0008}
+.logo h1{margin:8px 0 2px;font-size:30px;letter-spacing:.5px;background:linear-gradient(90deg,#ffe27a,#ff4d8d,#29d3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo p{margin:0;color:var(--mut);font-size:14px}
+.sec{background:#ffffff12;border:1px solid #ffffff1c;border-radius:18px;padding:12px}
+.sec h2{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut)}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;border:2px solid #ffffff22;background:#ffffff0f;border-radius:12px;padding:10px 4px;font-weight:800;font-size:16px}
+.seg button.on{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#fff8}
+.hint{margin:8px 2px 0;color:var(--mut);font-size:13px;line-height:1.35}
+.names{display:flex;flex-direction:column;gap:8px}
+.nmrow{display:flex;align-items:center;gap:10px;background:#ffffff0f;border:2px solid #ffffff1a;border-radius:12px;padding:6px 10px}
+.nmrow .dot{width:14px;height:14px;border-radius:50%;background:var(--pc);flex:none;box-shadow:0 0 8px var(--pc)}
+.nmrow input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:17px;font-weight:700;padding:6px 0}
+.nmrow input::placeholder{color:#ffffff66}
+.tags{display:flex;flex-direction:column;gap:8px}
+.tog{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid #ffffff22;background:#ffffff0f;border-radius:12px;padding:10px 12px;font-weight:700;font-size:16px;width:100%}
+.tog .ck{margin-left:auto;width:26px;height:26px;border-radius:8px;border:2px solid #fff6;display:grid;place-items:center;font-size:16px}
+.tog.on{border-color:#fff9;background:#ffffff1f}
+.tog.on .ck{background:var(--ok);border-color:var(--ok);color:#04301a}
+.tog small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.cta{display:flex;flex-direction:column;gap:10px;position:sticky;bottom:-2px;padding-top:6px;background:linear-gradient(transparent,var(--bg) 30%)}
+.foot{color:var(--mut);font-size:12px;line-height:1.4;text-align:center;padding:0 6px}
+
+/* ---------- Jeu ---------- */
+#screen-game{position:relative;overflow:hidden}
+.zone{flex:1;min-height:0;position:relative;overflow:hidden}
+.zone-inner{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.zone.bottom .zone-inner{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.zone.top .zone-inner{transform:rotate(180deg);padding-bottom:calc(env(safe-area-inset-top) + 10px)}
+.zone.top{border-bottom:0}
+#screen-game.side .zone.top,#screen-game.side .mid{display:none}
+.mid{height:4px;flex:none;background:linear-gradient(90deg,transparent,#ffffff88,transparent);position:relative;z-index:2}
+#menuBtn{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;
+  border:2px solid #ffffff66;background:#2d1059;font-size:20px;display:grid;place-items:center;box-shadow:0 4px 14px #0008}
+#screen-game.side #menuBtn{left:auto;right:10px;top:calc(env(safe-area-inset-top) + 8px);transform:none;width:40px;height:40px;font-size:17px}
+#screen-game.side .chips{padding-right:48px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;flex:none}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#ffffff18;border:2px solid transparent;font-weight:700;font-size:13px;max-width:100%}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--pc);flex:none}
+.chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
+.chip .sc{font-size:18px;font-weight:900;color:var(--pc)}
+.chip .fl{font-size:12px}
+.chip.act{border-color:var(--pc);box-shadow:0 0 14px var(--pc)}
+
+.body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;width:100%;max-width:440px;margin:0 auto}
+.who{font-size:clamp(20px,3.6dvh,28px);font-weight:800}
+.who b{color:var(--pc)}
+.sub{color:var(--mut);font-size:clamp(13px,2dvh,16px)}
+.msg{background:#ffffff1c;border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px}
+.gage{background:#ff9d2e26;border:2px dashed #ff9d2e;border-radius:14px;padding:6px 12px;font-size:14px;font-weight:700;width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.grid.one{grid-template-columns:1fr}
+.mb{border:2px solid #ffffff30;background:linear-gradient(160deg,#ffffff22,#ffffff0d);border-radius:18px;padding:10px 6px;font-weight:800;font-size:clamp(13px,2.1dvh,16px);display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;min-height:clamp(64px,10dvh,92px);justify-content:center}
+.mb .ic{font-size:clamp(24px,4.4dvh,36px)}
+.mb:active{transform:scale(.97);background:#ffffff33}
+
+.card{width:100%;background:linear-gradient(160deg,#ffffff24,#ffffff0d);border:2px solid #ffffff30;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.tag{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);font-weight:800}
+.big{font-size:clamp(24px,5.2dvh,40px);font-weight:900;line-height:1.1;word-break:break-word;color:#fff}
+.big.word{color:var(--gold);text-shadow:0 0 18px #ffd23f66}
+.art{font-size:clamp(16px,2.8dvh,22px);font-weight:700;color:var(--mut)}
+.how{font-size:clamp(12px,1.9dvh,15px);color:#fff;opacity:.9}
+.cover{width:clamp(56px,10dvh,92px);height:clamp(56px,10dvh,92px);border-radius:12px;object-fit:cover;box-shadow:0 4px 14px #0008}
+.lnk{display:inline-block;margin-top:2px;font-size:14px;font-weight:700}
+
+.timer{width:100%;display:flex;align-items:center;gap:10px}
+.tnum{font-size:clamp(30px,6dvh,46px);font-weight:900;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.tbar{flex:1;height:14px;border-radius:99px;background:#ffffff26;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,var(--ok),var(--gold),var(--ko));background-size:300% 100%}
+.timer.low .tnum{color:var(--ko);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+
+.eq{display:flex;gap:5px;align-items:flex-end;height:44px}
+.eq i{width:8px;border-radius:4px;background:linear-gradient(var(--gold),#ff4d8d);animation:eq .8s infinite ease-in-out alternate}
+.eq i:nth-child(1){animation-delay:-.1s}.eq i:nth-child(2){animation-delay:-.5s}.eq i:nth-child(3){animation-delay:-.3s}
+.eq i:nth-child(4){animation-delay:-.7s}.eq i:nth-child(5){animation-delay:-.2s}.eq i:nth-child(6){animation-delay:-.6s}
+@keyframes eq{from{height:6px}to{height:44px}}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid #ffffff33;border-top-color:#fff;animation:rot 0.8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+.q{font-size:clamp(16px,2.8dvh,22px);font-weight:800}
+.joker-ic{font-size:clamp(40px,8dvh,64px);line-height:1}
+.joker-kind{font-weight:900;letter-spacing:1.5px;font-size:13px;color:var(--gold)}
+.rank{width:100%;display:flex;flex-direction:column;gap:6px}
+.rank .r{display:flex;align-items:center;gap:10px;background:#ffffff18;border-radius:12px;padding:6px 12px;font-weight:800;font-size:17px}
+.rank .r .dot{width:12px;height:12px;border-radius:50%;background:var(--pc)}
+.rank .r .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .r .sc{color:var(--pc);font-size:22px}
+.rank .r.w{border:2px solid var(--gold);box-shadow:0 0 14px #ffd23f55}
+.trophy{font-size:clamp(40px,8dvh,64px)}
+
+/* ---------- Styles & éditeur ---------- */
+.gens{display:flex;flex-wrap:wrap;gap:8px}
+.gen{border:2px solid #ffffff22;background:#ffffff0f;border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px}
+.gen.on{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#fff8}
+#overlay .panel.wide{max-height:92dvh;overflow-y:auto;text-align:left;user-select:auto;-webkit-user-select:auto}
+#overlay .panel.wide h3{text-align:center}
+.panel .hint{margin:0;color:var(--mut);font-size:13px;line-height:1.35}
+.lbl{font-weight:800;font-size:13px;margin-top:4px}
+.lbl small{font-weight:500;color:var(--mut)}
+textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radius:12px;color:#fff;font:inherit;font-size:16px;padding:8px 10px;resize:vertical;outline:0}
+.cnt{font-size:12px;color:var(--mut)}
+
+/* ---------- Affichage compact (beaucoup d'infos ou petit écran) ---------- */
+.dense{gap:6px}
+.dense .sub{display:none}
+.dense .msg,.dense .gage{font-size:12px;padding:3px 10px;line-height:1.25}
+.dense .who{font-size:clamp(17px,3dvh,22px)}
+.dense .grid{gap:6px}
+.dense .mb{flex-direction:row;gap:8px;min-height:46px;padding:6px 8px;font-size:clamp(12px,1.9dvh,14px)}
+.dense .mb .ic{font-size:22px}
+.dense .btn{padding:8px 12px;font-size:15px}
+.dense .card{padding:8px 12px}
+.dense .big{font-size:clamp(20px,4dvh,30px)}
+.dense .tnum{font-size:clamp(24px,4.6dvh,34px)}
+@media (max-height:700px){
+  .body{gap:6px}.sub{display:none}
+  .mb{min-height:52px;flex-direction:row;gap:8px}.mb .ic{font-size:22px}
+  .btn{padding:9px 12px;font-size:15px}.joker-ic,.trophy{font-size:36px}
+  .dense .card .tag{display:none}.dense .btn{padding:6px 10px;font-size:14px}.dense .gage{font-size:11px;padding:2px 8px}
+}
+
+/* ---------- Pause ---------- */
+#overlay{position:fixed;inset:0;z-index:50;background:#0009;display:grid;place-items:center;padding:20px}
+#overlay .panel{width:100%;max-width:360px;background:#2d1059;border:2px solid #ffffff44;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+#overlay h3{margin:0 0 4px;font-size:22px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#000c;border-radius:999px;padding:8px 16px;font-size:14px;z-index:60}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ======================= RÉGLAGES ======================= -->
+  <section id="screen-setup" class="screen setup">
+    <div class="logo">
+      <img src="favicon.svg" alt="">
+      <h1>Duel de Refrains</h1>
+      <p>Blind test · N’oubliez pas les paroles · Staraoké</p>
+    </div>
+
+    <div class="sec">
+      <h2>Nombre de joueurs</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="n" data-v="2">2</button>
+        <button data-act="cfg" data-key="n" data-v="3">3</button>
+        <button data-act="cfg" data-key="n" data-v="4">4</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Disposition</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="layout" data-v="face">↕ Face à face</button>
+        <button data-act="cfg" data-key="layout" data-v="side">↔ Côte à côte</button>
+      </div>
+      <p class="hint" id="layoutHint"></p>
+    </div>
+
+    <div class="sec">
+      <h2>Prénoms (facultatif)</h2>
+      <div class="names" id="names"></div>
+    </div>
+
+    <div class="sec">
+      <h2>Jeux disponibles</h2>
+      <div class="tags">
+        <button class="tog" data-act="mode" data-m="blind"><span>🎧</span><span>Blind test<small>Un extrait de 30 s : trouve le titre et l’artiste</small></span><span class="ck">✓</span></button>
+        <button class="tog" data-act="mode" data-m="paroles"><span>🎤</span><span>N’oubliez pas les paroles<small>Titre + artiste : chante la suite de mémoire</small></span><span class="ck">✓</span></button>
+        <button class="tog" data-act="mode" data-m="star"><span>⭐</span><span>Staraoké<small>Un mot, un artiste ou un thème : chante une chanson qui colle</small></span><span class="ck">✓</span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Styles musicaux</h2>
+      <div class="gens" id="genres"></div>
+      <p class="hint" id="genreHint"></p>
+      <button class="btn ghost" data-act="mycards" style="margin-top:8px">✏️ Mes cartes : mes chansons, artistes et mots</button>
+    </div>
+
+    <div class="sec">
+      <h2>Durée d’une manche</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="duration" data-v="10">10 s</button>
+        <button data-act="cfg" data-key="duration" data-v="15">15 s</button>
+        <button data-act="cfg" data-key="duration" data-v="20">20 s</button>
+        <button data-act="cfg" data-key="duration" data-v="30">30 s</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Victoire à</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="target" data-v="5">5 pts</button>
+        <button data-act="cfg" data-key="target" data-v="7">7 pts</button>
+        <button data-act="cfg" data-key="target" data-v="10">10 pts</button>
+        <button data-act="cfg" data-key="target" data-v="15">15 pts</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <button class="tog" data-act="sound" id="soundTog"><span>🔊</span><span>Effets sonores<small>Bravo, buzzer, chrono, jokers</small></span><span class="ck">✓</span></button>
+    </div>
+
+    <div class="cta">
+      <button class="btn xl" data-act="start">🎮 JOUER</button>
+      <button class="btn ghost" data-act="resume" id="resumeBtn" hidden>↩ Reprendre la partie en cours</button>
+      <button class="btn ghost" data-act="install" id="installBtn" hidden>📲 Installer l’appli sur le téléphone</button>
+      <p class="foot" id="iosHint" hidden>Sur iPhone : Safari → bouton Partager → « Sur l’écran d’accueil ».</p>
+      <p class="foot">Le son du blind test vient d’extraits de 30 s fournis par iTunes (connexion Internet nécessaire). Les paroles ne sont jamais affichées : c’est vous qui les chantez !</p>
+    </div>
+  </section>
+
+  <!-- ======================= JEU ======================= -->
+  <section id="screen-game" class="screen hidden">
+    <div class="zone top" id="zoneTop"><div class="zone-inner" id="zt"></div></div>
+    <div class="mid"></div>
+    <div class="zone bottom" id="zoneBottom"><div class="zone-inner" id="zb"></div></div>
+    <button id="menuBtn" data-act="menu" aria-label="Menu">⏸</button>
+  </section>
+</div>
+
+<div id="overlay" hidden></div>
+<div id="toast" hidden></div>
+<audio id="player" preload="auto" playsinline></audio>
+
+<script>
+'use strict';
+/* =====================================================================
+   DONNÉES — uniquement des titres, artistes, mots et thèmes (jamais de paroles)
+   ===================================================================== */
+const GENRES={
+ chanson:['🥖','Chanson française'],varfr:['🎙️','Variété & pop FR'],rapfr:['🎤','Rap & urbain FR'],rock:['🎸','Rock & indé'],
+ pop:['✨','Pop internationale'],retro:['🪩','Disco, années 80-90'],cine:['🎬','Ciné & Disney'],latino:['💃','Latino'],
+ soul:['🎷','Soul, reggae & hip-hop'],electro:['🎧','Électro & dance'],musical:['🎭','Comédies musicales'],noel:['🎄','Noël']
+};
+function S(g,l){ return l.map(x=>[x[0],x[1],g]); }
+const SONGS=[].concat(
+ S('chanson',[['Les Champs-Élysées','Joe Dassin'],['L’Été indien','Joe Dassin'],['La Vie en rose','Édith Piaf'],['Non, je ne regrette rien','Édith Piaf'],
+  ['Milord','Édith Piaf'],['Hymne à l’amour','Édith Piaf'],['La Bohème','Charles Aznavour'],['Ne me quitte pas','Jacques Brel'],
+  ['Quand on n’a que l’amour','Jacques Brel'],['Foule sentimentale','Alain Souchon'],['Mistral gagnant','Renaud'],['Hexagone','Renaud'],
+  ['Le Sud','Nino Ferrer'],['Les Lacs du Connemara','Michel Sardou'],['Douce France','Charles Trenet'],['La Mer','Charles Trenet'],
+  ['Les Copains d’abord','Georges Brassens'],['La Javanaise','Serge Gainsbourg'],['Je t’aime… moi non plus','Serge Gainsbourg'],['La Madrague','Brigitte Bardot']]),
+ S('varfr',[['Alors on danse','Stromae'],['Papaoutai','Stromae'],['Formidable','Stromae'],['Tous les mêmes','Stromae'],
+  ['Je te donne','Jean-Jacques Goldman'],['Pourvu qu’elles soient douces','Mylène Farmer'],['Dernière danse','Indila'],['Joe le taxi','Vanessa Paradis'],
+  ['Je veux','Zaz'],['Mourir sur scène','Dalida'],['Gigi l’amoroso','Dalida'],['Bambino','Dalida'],['L’Aventurier','Indochine'],
+  ['J’ai demandé à la lune','Indochine'],['Alexandrie Alexandra','Claude François'],['Comme d’habitude','Claude François'],
+  ['Allumer le feu','Johnny Hallyday'],['Que je t’aime','Johnny Hallyday'],['Pour que tu m’aimes encore','Céline Dion'],['Sous le vent','Garou'],
+  ['Je l’aime à mourir','Francis Cabrel'],['Mon mec à moi','Patricia Kaas'],['Un autre monde','Téléphone'],['Cendrillon','Téléphone'],
+  ['Je m’en vais','Vianney'],['Balance ton quoi','Angèle'],['Avenir','Louane'],['Capri c’est fini','Hervé Vilard'],['Aïcha','Khaled']]),
+ S('rapfr',[['Djadja','Aya Nakamura'],['Pookie','Aya Nakamura'],['Sapés comme jamais','GIMS'],['Bella','GIMS'],['Zombie','GIMS'],['Caméléon','GIMS'],['La même','GIMS'],['Ma beauté','GIMS'],['Laissez passer','GIMS'],['Tu vas me manquer','GIMS'],['Mi Gna','GIMS'],['Est-ce que tu m’aimes','GIMS'],['J’me tire','GIMS'],['Oulala','GIMS'],['Brisé','GIMS'],['Loup-garou','GIMS'],['Dans la légende','PNL'],
+  ['Le monde ou rien','PNL'],['Ma Benz','NTM'],['Pose ton gun','NTM'],['Tonton du bled','113'],['Désolé','Sexion d’Assaut'],
+  ['Wati by Night','Sexion d’Assaut'],['La Boulette','Diam’s'],['DJ','Diam’s'],['Bouge de là','MC Solaar'],['Caroline','MC Solaar'],['Mon précieux','Soprano']]),
+ S('rock',[['Bohemian Rhapsody','Queen'],['Don’t Stop Me Now','Queen'],['We Will Rock You','Queen'],['Another One Bites the Dust','Queen'],
+  ['Sweet Child O’ Mine','Guns N’ Roses'],['Hotel California','Eagles'],['Livin’ on a Prayer','Bon Jovi'],['Smells Like Teen Spirit','Nirvana'],
+  ['Zombie','The Cranberries'],['Wonderwall','Oasis'],['Mr. Brightside','The Killers'],['Seven Nation Army','The White Stripes'],
+  ['Back in Black','AC/DC'],['Highway to Hell','AC/DC'],['Born to Be Wild','Steppenwolf'],['Yellow','Coldplay'],['Viva la Vida','Coldplay'],
+  ['Basket Case','Green Day'],['American Idiot','Green Day'],['Under the Bridge','Red Hot Chili Peppers'],['Californication','Red Hot Chili Peppers'],
+  ['Enter Sandman','Metallica'],['Paint It Black','The Rolling Stones'],['Satisfaction','The Rolling Stones'],['Hey Jude','The Beatles'],
+  ['Let It Be','The Beatles'],['Yesterday','The Beatles'],['Come Together','The Beatles'],['Imagine','John Lennon'],['With or Without You','U2'],
+  ['Creep','Radiohead'],['Take Me Out','Franz Ferdinand'],['Do I Wanna Know?','Arctic Monkeys'],['Le vent nous portera','Noir Désir'],
+  ['Les Démons de minuit','Images'],['L’Hymne de nos campagnes','Tryo']]),
+ S('pop',[['Shake It Off','Taylor Swift'],['Blank Space','Taylor Swift'],['Rolling in the Deep','Adele'],['Someone Like You','Adele'],['Hello','Adele'],
+  ['Uptown Funk','Bruno Mars'],['Poker Face','Lady Gaga'],['Bad Romance','Lady Gaga'],['Umbrella','Rihanna'],['Diamonds','Rihanna'],
+  ['Shape of You','Ed Sheeran'],['Perfect','Ed Sheeran'],['Thinking Out Loud','Ed Sheeran'],['Happy','Pharrell Williams'],['Firework','Katy Perry'],
+  ['Roar','Katy Perry'],['Halo','Beyoncé'],['Toxic','Britney Spears'],['Baby One More Time','Britney Spears'],['Wannabe','Spice Girls'],
+  ['Dance Monkey','Tones and I'],['Believer','Imagine Dragons'],['Blinding Lights','The Weeknd'],['Levitating','Dua Lipa'],['Don’t Start Now','Dua Lipa'],
+  ['Flowers','Miley Cyrus'],['As It Was','Harry Styles'],['bad guy','Billie Eilish'],['Someone You Loved','Lewis Capaldi'],['Stay with Me','Sam Smith']]),
+ S('retro',[['Voyage voyage','Desireless'],['Dancing Queen','ABBA'],['Mamma Mia','ABBA'],['Gimme! Gimme! Gimme!','ABBA'],['Billie Jean','Michael Jackson'],
+  ['Thriller','Michael Jackson'],['Africa','Toto'],['I Will Survive','Gloria Gaynor'],['Stayin’ Alive','Bee Gees'],['Girls Just Want to Have Fun','Cyndi Lauper'],
+  ['Take On Me','a-ha'],['Sweet Dreams','Eurythmics'],['Don’t Stop Believin’','Journey'],['Eye of the Tiger','Survivor'],['Like a Prayer','Madonna'],
+  ['Material Girl','Madonna'],['La Isla Bonita','Madonna'],['Careless Whisper','George Michael'],['Wake Me Up Before You Go-Go','Wham!'],
+  ['Let’s Dance','David Bowie'],['I Wanna Dance with Somebody','Whitney Houston'],['I Will Always Love You','Whitney Houston'],
+  ['Total Eclipse of the Heart','Bonnie Tyler'],['September','Earth, Wind & Fire'],['Le Freak','CHIC'],['No Limit','2 Unlimited'],['What Is Love','Haddaway'],
+  ['Barbie Girl','Aqua'],['Words','F.R. David'],['Ça plane pour moi','Plastic Bertrand'],['Les Sunlights des tropiques','Gilbert Montagné'],
+  ['Marcia Baila','Les Rita Mitsouko'],['Ella, elle l’a','France Gall'],['Il jouait du piano debout','France Gall'],['Dur dur d’être bébé','Jordy'],
+  ['Every Breath You Take','The Police'],['Don’t You (Forget About Me)','Simple Minds'],['Tainted Love','Soft Cell'],['99 Luftballons','Nena'],['Mickey','Toni Basil'],
+  ['Like a Virgin','Madonna'],['Holiday','Madonna'],['Beat It','Michael Jackson'],['Smooth Criminal','Michael Jackson'],['Purple Rain','Prince'],['Kiss','Prince'],
+  ['Karma Chameleon','Culture Club'],['Hungry Like the Wolf','Duran Duran'],['Rio','Duran Duran'],['The Final Countdown','Europe'],['Never Gonna Give You Up','Rick Astley'],
+  ['Heaven Is a Place on Earth','Belinda Carlisle'],['Jump','Van Halen'],['Self Control','Laura Branigan'],
+  ['Besoin de rien, envie de toi','Peter et Sloane'],['Nuit de folie','Début de Soirée'],['Plus près des étoiles','Gold'],['Libertine','Mylène Farmer'],['Sans contrefaçon','Mylène Farmer'],
+  ['Week-end à Rome','Étienne Daho'],['On va s’aimer','Gilbert Montagné'],['Évidemment','France Gall'],['Quand la musique est bonne','Jean-Jacques Goldman'],['Envole-moi','Jean-Jacques Goldman'],
+  ['Ça c’est vraiment toi','Téléphone'],['Né quelque part','Maxime Le Forestier']]),
+ S('cine',[['Let It Go','Idina Menzel'],['Libérée, délivrée','Anaïs Delva'],['Circle of Life','Elton John'],['Can You Feel the Love Tonight','Elton John'],
+  ['Shallow','Lady Gaga'],['Skyfall','Adele'],['(I’ve Had) The Time of My Life','Bill Medley'],['Footloose','Kenny Loggins'],['Ghostbusters','Ray Parker Jr.'],
+  ['How Far I’ll Go','Auli’i Cravalho'],['My Heart Will Go On','Céline Dion'],['Can’t Stop the Feeling!','Justin Timberlake']]),
+ S('musical',[['L’Assasymphonie','Mozart, l’opéra rock'],['Tatoue-moi','Mozart, l’opéra rock'],['Six pieds sous terre','Mozart, l’opéra rock'],['Le bien qui fait mal','Mozart, l’opéra rock'],
+  ['Vivre à en crever','Mozart, l’opéra rock'],['Les solos sous les draps','Mozart, l’opéra rock'],['Place je passe','Mozart, l’opéra rock'],['Bim bam boum','Mozart, l’opéra rock'],
+  ['Victime de ma victoire','Mozart, l’opéra rock'],['L’Opérap','Mozart, l’opéra rock'],['Dors mon ange','Mozart, l’opéra rock'],['J’accuse mon père','Mozart, l’opéra rock'],
+  ['Debout les fous','Mozart, l’opéra rock'],['Si je défaille','Mozart, l’opéra rock'],['Penser l’impossible','Mozart, l’opéra rock'],['Le trublion','Mozart, l’opéra rock'],
+  ['Être à la hauteur','Le Roi Soleil'],['Je fais de toi mon essentiel','Le Roi Soleil'],['Un geste de vous','Le Roi Soleil'],['Ça marche','Le Roi Soleil'],
+  ['Encore du temps','Le Roi Soleil'],['Contre ceux d’en haut','Le Roi Soleil'],['À qui la faute ?','Le Roi Soleil'],['Alors d’accord','Le Roi Soleil'],['Entre ciel et terre','Le Roi Soleil']]),
+ S('latino',[['Despacito','Luis Fonsi'],['Waka Waka','Shakira'],['Hips Don’t Lie','Shakira'],['Macarena','Los del Río'],['La Bamba','Ritchie Valens'],
+  ['Bailando','Enrique Iglesias'],['Danza Kuduro','Don Omar'],['Gasolina','Daddy Yankee'],['Livin’ la Vida Loca','Ricky Martin'],['Mi Gente','J Balvin'],
+  ['Havana','Camila Cabello'],['Aserejé','Las Ketchup'],['Bamboléo','Gipsy Kings'],['Vivir mi vida','Marc Anthony'],['Oye Como Va','Santana'],
+  ['Smooth','Santana'],['Dákiti','Bad Bunny']]),
+ S('soul',[['Respect','Aretha Franklin'],['Ain’t No Mountain High Enough','Marvin Gaye'],['I Heard It Through the Grapevine','Marvin Gaye'],
+  ['What’s Going On','Marvin Gaye'],['Let’s Stay Together','Al Green'],['Superstition','Stevie Wonder'],['I Just Called to Say I Love You','Stevie Wonder'],
+  ['No Woman, No Cry','Bob Marley'],['Three Little Birds','Bob Marley'],['One Love','Bob Marley'],['Redemption Song','Bob Marley'],
+  ['Crazy in Love','Beyoncé'],['Single Ladies','Beyoncé'],['Empire State of Mind','Jay-Z'],['Lose Yourself','Eminem'],['Stan','Eminem'],
+  ['In Da Club','50 Cent'],['Gangsta’s Paradise','Coolio'],['Hey Ya!','OutKast'],['Say My Name','Destiny’s Child'],['Rehab','Amy Winehouse'],
+  ['Back to Black','Amy Winehouse'],['Ain’t Nobody','Chaka Khan']]),
+ S('electro',[['Get Lucky','Daft Punk'],['One More Time','Daft Punk'],['Harder, Better, Faster, Stronger','Daft Punk'],['Around the World','Daft Punk'],
+  ['Titanium','David Guetta'],['Wake Me Up','Avicii'],['Levels','Avicii'],['Don’t You Worry Child','Swedish House Mafia'],['Animals','Martin Garrix'],
+  ['Lean On','Major Lazer'],['Closer','The Chainsmokers'],['Sandstorm','Darude'],['Rather Be','Clean Bandit'],['Show Me Love','Robin S.'],
+  ['Insomnia','Faithless'],['Rhythm Is a Dancer','Snap!'],['Freed from Desire','Gala']]),
+ S('noel',[['Last Christmas','Wham!'],['All I Want for Christmas Is You','Mariah Carey'],['Jingle Bell Rock','Bobby Helms'],
+  ['Rockin’ Around the Christmas Tree','Brenda Lee'],['It’s Beginning to Look a Lot Like Christmas','Michael Bublé'],['Let It Snow','Dean Martin'],
+  ['White Christmas','Bing Crosby'],['Petit Papa Noël','Tino Rossi'],['Merry Xmas Everybody','Slade'],['Do They Know It’s Christmas?','Band Aid'],
+  ['Fairytale of New York','The Pogues'],['Driving Home for Christmas','Chris Rea'],['Happy Xmas (War Is Over)','John Lennon'],
+  ['Feliz Navidad','José Feliciano'],['Wonderful Christmastime','Paul McCartney'],['Santa Tell Me','Ariana Grande']])
+);
+const HOW=[
+ 'Chante le refrain','Chante le refrain','Chante le refrain',
+ 'Chante le début du premier couplet','Chante la fin du refrain',
+ 'Chante le refrain en entier','Chante ce que tu connais de la chanson'
+];
+const WORDS=['amour','nuit','cœur','soleil','pluie','danse','rêve','mer','étoile','liberté','ciel','feu','vie','toujours','jamais','bébé',
+ 'fleur','rouge','route','train','Paris','monde','temps','larme','vent','minuit','été','hiver','maman','café','voyage','musique','fête',
+ 'sourire','mensonge','secret','soir','lune','plage','argent','folie','ange','diable','courir','voler','sauvage','bleu','noir','blanc','or',
+ 'love','baby','night','dance','heart','fire','rain','girl','boy','gold'];
+const ARTISTS=[].concat(
+ S('chanson',[['Édith Piaf'],['Jacques Brel'],['Charles Aznavour'],['Joe Dassin'],['Renaud'],['Alain Souchon'],['Michel Sardou'],['Georges Brassens'],['Serge Gainsbourg'],['Charles Trenet']]).map(x=>[x[0],x[2]]),
+ S('varfr',[['Johnny Hallyday'],['Dalida'],['Céline Dion'],['Stromae'],['Indochine'],['Jean-Jacques Goldman'],['Mylène Farmer'],['Claude François'],['Zaz'],['Angèle'],['Louane'],['Vianney'],['Kendji Girac']]).map(x=>[x[0],x[2]]),
+ S('rapfr',[['Aya Nakamura'],['Soprano'],['GIMS'],['PNL'],['Diam’s'],['MC Solaar'],['Booba'],['Jul']]).map(x=>[x[0],x[2]]),
+ S('rock',[['Queen'],['The Beatles'],['Coldplay'],['Bon Jovi'],['Nirvana'],['AC/DC'],['Noir Désir'],['U2'],['Oasis'],['Metallica']]).map(x=>[x[0],x[2]]),
+ S('pop',[['Beyoncé'],['Taylor Swift'],['Adele'],['Rihanna'],['Bruno Mars'],['Ed Sheeran'],['Lady Gaga'],['Dua Lipa'],['Billie Eilish'],['The Weeknd'],['Harry Styles'],['Britney Spears']]).map(x=>[x[0],x[2]]),
+ S('retro',[['ABBA'],['Michael Jackson'],['Madonna'],['Whitney Houston'],['Prince'],['Elton John'],['Bee Gees'],['David Bowie']]).map(x=>[x[0],x[2]]),
+ S('cine',[['Hans Zimmer'],['Disney']]).map(x=>[x[0],x[2]]),
+ S('latino',[['Shakira'],['Bad Bunny'],['Ricky Martin'],['Gipsy Kings'],['Enrique Iglesias']]).map(x=>[x[0],x[2]]),
+ S('soul',[['Stevie Wonder'],['Aretha Franklin'],['Bob Marley'],['Amy Winehouse'],['Eminem'],['Marvin Gaye'],['Jay-Z']]).map(x=>[x[0],x[2]]),
+ S('electro',[['Daft Punk'],['David Guetta'],['Avicii'],['Martin Garrix']]).map(x=>[x[0],x[2]]),
+ S('musical',[['Mozart, l’opéra rock'],['Le Roi Soleil'],['Emmanuel Moire']]).map(x=>[x[0],x[2]]),
+ S('noel',[['Mariah Carey'],['Michael Bublé'],['Wham!']]).map(x=>[x[0],x[2]])
+);
+const THEMES=['la mer','la pluie','un prénom','un animal','une couleur','une ville','l’été','la fête','un jour de la semaine','une chanson triste',
+ 'un film Disney','un chiffre','Noël','un pays','la voiture ou la route','le mariage','un métier','une partie du corps','la lune','le téléphone'];
+
+const MODES={
+ blind:{icon:'🎧',label:'Blind test',short:'Blind test'},
+ paroles:{icon:'🎤',label:'N’oubliez pas<br>les paroles',short:'N’oubliez pas les paroles'},
+ star:{icon:'⭐',label:'Staraoké',short:'Staraoké'}
+};
+
+/* Jokers (fx : points, mult, reroll, bonus, malus, gage, steal) — {T} = joueur suivant, {F} = celui qui joue le joker */
+const JOK_NORM=[
+ {icon:'🎁',title:'Pourboire',desc:'+1 point tout de suite.',fx:[{t:'points',n:1}]},
+ {icon:'✌️',title:'Double mise',desc:'Ta prochaine manche gagnée vaut 2 points.',fx:[{t:'mult',n:2}]},
+ {icon:'🔄',title:'Autre carte',desc:'À ton prochain tour, tu peux changer de carte une fois.',fx:[{t:'reroll'}]},
+ {icon:'⏱️',title:'Rab de temps',desc:'+5 secondes à ton prochain tour.',fx:[{t:'bonus',n:5}]},
+ {icon:'😬',title:'Pression',desc:'{T} n’aura que 8 secondes à son prochain tour.',fx:[{t:'malus',n:8}]},
+ {icon:'🦆',title:'Voix de canard',desc:'{T} chante sa prochaine tentative en voix de canard.',fx:[{t:'gage',text:'Chante en voix de canard 🦆'}]},
+ {icon:'🤫',title:'Mode chuchoté',desc:'{T} chante sa prochaine tentative en chuchotant.',fx:[{t:'gage',text:'Chante en chuchotant 🤫'}]},
+ {icon:'🕺',title:'Danse obligatoire',desc:'{T} chante sa prochaine tentative en dansant sans s’arrêter.',fx:[{t:'gage',text:'Chante en dansant sans t’arrêter 🕺'}]},
+ {icon:'🤖',title:'Voix de robot',desc:'{T} chante sa prochaine tentative en voix de robot.',fx:[{t:'gage',text:'Chante en voix de robot 🤖'}]},
+ {icon:'🥖',title:'Accent marseillais',desc:'{T} chante sa prochaine tentative avec l’accent marseillais.',fx:[{t:'gage',text:'Chante avec l’accent marseillais 🌞'}]},
+ {icon:'👑',title:'Façon crooner',desc:'{T} chante sa prochaine tentative une main sur le cœur, comme un crooner.',fx:[{t:'gage',text:'Chante une main sur le cœur, façon crooner 👑'}]}
+];
+const JOK_GOLD=[
+ {icon:'💰',title:'Jackpot',desc:'+3 points tout de suite !',fx:[{t:'points',n:3}]},
+ {icon:'🔥',title:'Triple mise',desc:'Ta prochaine manche gagnée vaut 3 points.',fx:[{t:'mult',n:3}]},
+ {icon:'🥷',title:'Cambriolage',desc:'Tu voles 1 point au joueur en tête (s’il en a).',fx:[{t:'steal'}]},
+ {icon:'🛋️',title:'Pack VIP',desc:'+10 secondes à ton prochain tour, et tu peux changer de carte une fois.',fx:[{t:'bonus',n:10},{t:'reroll'}]},
+ {icon:'🧨',title:'Double peine',desc:'{T} n’a que 6 secondes à son prochain tour et doit chanter en voix de robot.',fx:[{t:'malus',n:6},{t:'gage',text:'Chante en voix de robot 🤖'}]},
+ {icon:'🎶',title:'Duo imposé',desc:'À son prochain tour, {T} doit chanter en duo avec {F}.',fx:[{t:'gage',text:'Chante en duo avec {F} 🎶'}]},
+ {icon:'💥',title:'Mise XXL',desc:'+1 point maintenant, et ta prochaine manche gagnée vaut 2 points.',fx:[{t:'points',n:1},{t:'mult',n:2}]},
+ {icon:'🙈',title:'Yeux fermés',desc:'{T} chante sa prochaine tentative les yeux fermés, en chuchotant.',fx:[{t:'gage',text:'Chante les yeux fermés, en chuchotant 🙈'}]}
+];
+
+/* Coup de pouce (7 manches gagnées d'affilée) : handicaps proposés à celui qui est derrière — {time} = chrono réduit */
+const HANDICAPS=[
+ {text:'Tout en anglais (chant ou réponse) 🇬🇧'},{text:'Tout en espagnol, ou à ta façon ! 🇪🇸'},{text:'Tout en italien, mamma mia ! 🇮🇹'},
+ {text:'Tout en allemand 🇩🇪'},{text:'Tout en verlan 🗣️'},{text:'Accent anglais très très prononcé 🫖'},
+ {text:'Chrono réduit à 10 secondes ⏱️',time:10},{text:'Chrono réduit à 8 secondes ⚡',time:8},
+ {text:'Debout sur une jambe 🦩'},{text:'Sans bouger, ni mains ni pieds 🧍'},{text:'En voix aiguë, façon dessin animé 🐭'},
+ {text:'En voix très grave 🐻'},{text:'En chuchotant 🤫'},{text:'Les yeux fermés 🙈'},{text:'En faisant une rime sur chaque mot 🎤'}
+];
+
+/* =====================================================================
+   OUTILS
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+let bags={};
+function draw(key,list){ if(!bags[key]||!bags[key].length) bags[key]=shuffle(list.map((_,i)=>i)); return list[bags[key].pop()]; }
+const COLORS=['#ff4d8d','#29d3ff','#ffd23f','#7dff6b'];
+function vib(p){ try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>el.hidden=true,2600); }
+
+/* =====================================================================
+   RÉGLAGES (mémorisés sur le téléphone)
+   ===================================================================== */
+const CFG_KEY='dr_cfg_v1', GAME_KEY='dr_game_v1';
+const allGenresOn=()=>Object.keys(GENRES).reduce((o,g)=>(o[g]=true,o),{});
+let cfg={n:2,layout:'face',names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
+try{ const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(s){ cfg=Object.assign(cfg,s); cfg.modes=Object.assign({blind:true,paroles:true,star:true},s.modes||{}); cfg.genres=Object.assign(allGenresOn(),s.genres||{}); cfg.custom=Object.assign({songs:'',artists:'',words:''},s.custom||{}); } }catch(e){}
+function saveCfg(){ try{ localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); }catch(e){} }
+function enabledModes(){ return Object.keys(MODES).filter(m=>cfg.modes[m]); }
+function parseLines(t){ return String(t||'').split('\n').map(x=>x.trim()).filter(Boolean); }
+function customSongs(){
+  return parseLines(cfg.custom.songs).map(l=>{ const m=l.match(/^(.*\S)\s+[-–—]\s+(\S.*)$/); return m?[m[1],m[2],'perso']:null; }).filter(Boolean);
+}
+function songPool(){ return SONGS.filter(x=>cfg.genres[x[2]]); }
+function artistPool(){ return ARTISTS.filter(a=>cfg.genres[a[1]]).map(a=>a[0]).concat(parseLines(cfg.custom.artists)); }
+function customWords(){ return parseLines(cfg.custom.words); }
+
+function syncSetup(){
+  $$('#screen-setup .seg button').forEach(b=>{ b.classList.toggle('on', String(cfg[b.dataset.key])===b.dataset.v); });
+  $$('#screen-setup [data-act="mode"]').forEach(b=>b.classList.toggle('on',!!cfg.modes[b.dataset.m]));
+  $('#soundTog').classList.toggle('on',cfg.sound);
+  const hints={
+    2:'Téléphone posé à plat entre vous : un joueur de chaque côté. L’écran se retourne tout seul vers celui qui joue.',
+    3:'Joueurs 1 et 3 d’un côté, joueur 2 en face. L’écran se retourne vers celui qui joue.',
+    4:'Joueurs 1 et 3 d’un côté, joueurs 2 et 4 en face. L’écran se retourne vers celui qui joue.'
+  };
+  $('#layoutHint').textContent = cfg.layout==='face' ? hints[cfg.n] : 'Tout le monde du même côté : l’écran reste toujours dans le même sens.';
+  const box=$('#names');
+  if(box.childElementCount!==cfg.n){
+    box.innerHTML='';
+    for(let i=0;i<cfg.n;i++){
+      const row=document.createElement('label'); row.className='nmrow'; row.style.setProperty('--pc',COLORS[i]);
+      row.innerHTML='<span class="dot"></span><input maxlength="14" autocomplete="off" placeholder="Joueur '+(i+1)+'">';
+      const inp=row.querySelector('input'); inp.value=cfg.names[i]||'';
+      inp.addEventListener('input',()=>{ cfg.names[i]=inp.value; saveCfg(); });
+      box.appendChild(row);
+    }
+  }
+  $('#genres').innerHTML=Object.keys(GENRES).map(g=>'<button class="gen'+(cfg.genres[g]?' on':'')+'" data-act="genre" data-g="'+g+'">'+GENRES[g][0]+' '+GENRES[g][1]+'</button>').join('');
+  const nS=songPool().length, nC=customSongs().length;
+  $('#genreHint').textContent=nS+' chansons dans les styles cochés'+(nC?' · '+nC+' à vous (elles sortent plus souvent)':'')+'.';
+  let saved=null; try{ saved=localStorage.getItem(GAME_KEY); }catch(e){}
+  $('#resumeBtn').hidden=!saved;
+}
+
+/* =====================================================================
+   SONS (synthétisés — aucun fichier à charger)
+   ===================================================================== */
+let AC=null;
+function ensureAC(){
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC&&AC.state==='suspended') AC.resume();
+}
+function tone(f,t0,d,type,g,f2){
+  if(!AC||!cfg.sound) return;
+  const t=AC.currentTime+t0, o=AC.createOscillator(), v=AC.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  v.gain.setValueAtTime(0.0001,t); v.gain.exponentialRampToValueAtTime(g||0.25,t+0.02); v.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(v); v.connect(AC.destination); o.start(t); o.stop(t+d+0.05);
+}
+const SFX={
+  ok(){ [523,659,784,1047].forEach((f,i)=>tone(f,i*0.09,0.2,'triangle',0.3)); vib(60); },
+  ko(){ tone(220,0,0.5,'sawtooth',0.25,80); tone(165,0,0.5,'square',0.12,60); vib([120,60,120]); },
+  tick(){ tone(900,0,0.07,'square',0.12); },
+  start(){ tone(440,0,0.1,'triangle',0.25); tone(660,0.1,0.16,'triangle',0.25); },
+  buzz(){ tone(150,0,0.8,'sawtooth',0.3,90); vib(300); },
+  streak(){ [392,523,659,784,1047].forEach((f,i)=>tone(f,i*0.08,0.18,'triangle',0.28)); vib([60,40,60]); },
+  joker(){ [659,784,988,1319].forEach((f,i)=>tone(f,i*0.07,0.16,'sine',0.3)); tone(1976,0.3,0.25,'sine',0.15); },
+  jackpot(){ [523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,i*0.07,0.22,'triangle',0.3)); tone(2093,0.55,0.5,'sine',0.2); vib([80,40,80,40,160]); },
+  win(){ [523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,i*0.14,0.22,'triangle',0.3)); vib([100,50,100,50,300]); }
+};
+function sfx(n){ try{ ensureAC(); SFX[n]&&SFX[n](); }catch(e){} }
+
+/* =====================================================================
+   ÉTAT DE JEU
+   ===================================================================== */
+let G=null;
+const player=$('#player');
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+function unlockAudio(){ try{ player.src=SILENT; const p=player.play(); p&&p.catch&&p.catch(()=>{}); }catch(e){} }
+function stopAudio(){ try{ player.pause(); }catch(e){} }
+
+const seat=i=>G.layout==='face'?(i%2===0?'bottom':'top'):'bottom';
+const cur=()=>G.players[G.cur];
+
+function startGame(){
+  const songs=songPool(), fav=customSongs();
+  let modes=enabledModes();
+  if(!songs.length&&!fav.length){
+    if(modes.some(m=>m!=='star')&&modes.includes('star')) toast('Aucune chanson : seul le Staraoké est jouable');
+    modes=modes.filter(m=>m==='star');
+  }
+  if(!modes.length){ toast('Coche au moins un style musical ou ajoute tes chansons'); return; }
+  ensureAC(); unlockAudio();
+  bags={};
+  G={
+    players:Array.from({length:cfg.n},(_,i)=>({name:(cfg.names[i]||'').trim()||('Joueur '+(i+1)),color:COLORS[i],score:0,streak:0,run:0,hand:null,goldAt:null,mult:1,bonus:0,malus:0,rerolls:0,gage:null})),
+    layout:cfg.layout, target:cfg.target, baseDur:cfg.duration, modes:modes, songs:songs, favSongs:fav, artists:artistPool(), customWords:customWords(), comeback:null, pendingComeback:false,
+    cur:rnd(cfg.n), phase:'pick', round:1, msg:'', mode:null, card:null, loading:false, needTap:false, notice:'',
+    total:cfg.duration, timeLeft:cfg.duration, running:false, joker:null, tok:0
+  };
+  showGame(); lockScreen(); render();
+}
+function showGame(){
+  $('#screen-setup').classList.add('hidden'); $('#screen-game').classList.remove('hidden');
+  $('#screen-game').classList.toggle('side',G.layout==='side');
+}
+function showSetup(){
+  stopTimer(); stopAudio();
+  $('#screen-game').classList.add('hidden'); $('#screen-setup').classList.remove('hidden');
+  G=null; syncSetup();
+}
+function saveGame(){ try{ localStorage.setItem(GAME_KEY,JSON.stringify(Object.assign({},G,{phase:'pick',mode:null,card:null,loading:false,running:false,joker:null,notice:'',needTap:false,comeback:null,pendingComeback:false}))); }catch(e){} }
+function clearGame(){ try{ localStorage.removeItem(GAME_KEY); }catch(e){} }
+function resumeGame(){
+  let s=null; try{ s=JSON.parse(localStorage.getItem(GAME_KEY)||'null'); }catch(e){}
+  if(!s){ toast('Aucune partie à reprendre'); return; }
+  ensureAC(); unlockAudio(); bags={}; G=s; G.tok=0;
+  if(!G.songs){ G.songs=songPool(); G.favSongs=customSongs(); G.artists=artistPool(); G.customWords=customWords(); }
+  G.players.forEach(p=>{ if(p.run===undefined) p.run=p.streak||0; if(p.hand===undefined) p.hand=null; });
+  showGame(); lockScreen(); render();
+}
+
+/* ---------- Choix du jeu & cartes ---------- */
+function drawSong(key){
+  const fav=G.favSongs||[];
+  if(fav.length&&(!G.songs.length||Math.random()<0.4)) return draw(key+'F',fav);
+  return draw(key,G.songs);
+}
+function makeCard(m){
+  if(m==='paroles'){ const s=drawSong('paroles'); return {type:'paroles',title:s[0],artist:s[1],how:pick(HOW)}; }
+  const r=Math.random(), cw=G.customWords||[], ar=G.artists||[];
+  if(cw.length&&Math.random()<0.3) return {type:'star',kind:'mot',value:draw('motsF',cw)};
+  if(r<0.6||!ar.length) return {type:'star',kind:'mot',value:draw('mots',WORDS)};
+  if(r<0.88) return {type:'star',kind:'artiste',value:draw('artistes',ar)};
+  return {type:'star',kind:'theme',value:draw('themes',THEMES)};
+}
+function pickMode(m){
+  if(G.phase!=='pick') return;
+  if(m==='rand') m=pick(G.modes);
+  const p=cur();
+  G.mode=m; G.phase='play'; G.card=null; G.notice=''; G.needTap=false; G.msg='';
+  let dur=p.malus||G.baseDur; if(p.hand&&p.hand.time) dur=Math.min(dur,p.hand.time); if(p.bonus) dur+=p.bonus; p.malus=0; p.bonus=0;
+  G.total=dur; G.timeLeft=dur; G.running=false;
+  if(m==='blind'){ G.loading=true; unlockAudio(); render(); loadBlind(); }
+  else { G.loading=false; G.card=makeCard(m); render(); sfx('start'); startTimer(); }
+}
+function rerollCard(){
+  const p=cur(); if(G.phase!=='play'||G.loading||p.rerolls<1) return;
+  p.rerolls--; stopTimer(); stopAudio();
+  G.timeLeft=G.total; G.needTap=false; G.notice='';
+  if(G.mode==='blind'){ G.loading=true; G.card=null; unlockAudio(); render(); loadBlind(); }
+  else { G.card=makeCard(G.mode); render(); sfx('start'); startTimer(); }
+}
+
+/* ---------- Blind test : extraits iTunes (30 s) ---------- */
+function fetchTimeout(url,ms){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms);
+  return fetch(url,{signal:ctl.signal}).finally(()=>clearTimeout(t));
+}
+function jsonp(url){
+  return new Promise((res,rej)=>{
+    const cb='drcb'+Date.now()+rnd(1e6); const s=document.createElement('script');
+    const clean=()=>{ clearTimeout(tm); try{ delete window[cb]; }catch(e){ window[cb]=undefined; } s.remove(); };
+    const tm=setTimeout(()=>{ clean(); rej(new Error('timeout')); },6000);
+    window[cb]=d=>{ clean(); res(d); };
+    s.onerror=()=>{ clean(); rej(new Error('script')); };
+    s.src=url+'&callback='+cb; document.head.appendChild(s);
+  });
+}
+async function itunes(term){
+  const url='https://itunes.apple.com/search?media=music&entity=song&limit=10&country=fr&term='+encodeURIComponent(term);
+  try{ const r=await fetchTimeout(url,6000); if(r.ok) return await r.json(); }catch(e){}
+  return await jsonp(url);
+}
+async function findTrack(){
+  for(let k=0;k<3;k++){
+    const s=drawSong('blind');
+    try{
+      const d=await itunes(s[0]+' '+s[1]);
+      const na=norm(s[1]), nt=norm(s[0]);
+      const hit=(d.results||[]).find(x=>x.previewUrl && (s[2]==='musical'||norm(x.artistName).includes(na)||na.includes(norm(x.artistName))) && (norm(x.trackName).includes(nt.slice(0,8))||nt.includes(norm(x.trackName).slice(0,8))));
+      if(hit) return {title:hit.trackName,artist:hit.artistName,cover:(hit.artworkUrl100||'').replace('100x100','200x200'),preview:hit.previewUrl};
+    }catch(e){ if(k===2) throw e; }
+  }
+  throw new Error('no track');
+}
+function waitMeta(ms){
+  return new Promise(res=>{
+    let done=false; const f=()=>{ if(done) return; done=true; player.removeEventListener('loadedmetadata',f); res(); };
+    player.addEventListener('loadedmetadata',f); setTimeout(f,ms);
+  });
+}
+async function loadBlind(){
+  const token=++G.tok;
+  try{
+    const t=await findTrack();
+    if(!G||token!==G.tok||G.phase!=='play') return;
+    G.card={type:'blind',title:t.title,artist:t.artist,cover:t.cover};
+    player.src=t.preview; try{ player.load(); }catch(e){}
+    await waitMeta(4000);
+    if(!G||token!==G.tok||G.phase!=='play') return;
+    try{ if(isFinite(player.duration)&&player.duration>G.total+12) player.currentTime=rnd(8); else if(isFinite(player.duration)&&player.duration>G.total+2) player.currentTime=rnd(Math.floor(player.duration-G.total-1)); }catch(e){}
+    G.loading=false;
+    try{ await player.play(); G.needTap=false; sfx('start'); startTimer(); }
+    catch(e){ G.needTap=true; }
+    render();
+  }catch(e){
+    if(!G||token!==G.tok||G.phase!=='play') return;
+    G.mode='star'; G.card=makeCard('star'); G.loading=false;
+    G.notice='Pas de son disponible (Internet ?) → manche Staraoké à la place.';
+    render(); sfx('start'); startTimer();
+  }
+}
+function playAudioTap(){
+  const token=G.tok;
+  player.play().then(()=>{ if(!G||token!==G.tok) return; G.needTap=false; sfx('start'); startTimer(); render(); })
+    .catch(()=>{ toast('Impossible de lancer le son'); });
+}
+
+/* ---------- Chrono ---------- */
+let tHandle=null,endAt=0,lastSec=null;
+function startTimer(){
+  stopTimer(); G.running=true; endAt=Date.now()+G.timeLeft*1000; lastSec=null;
+  tHandle=setInterval(tick,100); updateTimerUI();
+}
+function stopTimer(){ if(tHandle){ clearInterval(tHandle); tHandle=null; } if(G) G.running=false; }
+function tick(){
+  if(!G||G.phase!=='play'){ stopTimer(); return; }
+  const left=Math.max(0,(endAt-Date.now())/1000);
+  G.timeLeft=left; updateTimerUI();
+  const s=Math.ceil(left);
+  if(s!==lastSec){ lastSec=s; if(s<=3&&s>0) sfx('tick'); }
+  if(left<=0) endPlay(true);
+}
+function updateTimerUI(){
+  if(!G) return;
+  const frac=G.total?Math.max(0,Math.min(1,G.timeLeft/G.total)):0, n=Math.ceil(G.timeLeft);
+  $$('[data-t]').forEach(e=>e.textContent=n);
+  $$('[data-bar]').forEach(e=>{ e.style.transform='scaleX('+frac+')'; e.style.backgroundPosition=((1-frac)*100)+'% 0'; });
+  $$('[data-timer]').forEach(e=>e.classList.toggle('low',G.running&&n<=3&&n>0));
+}
+function endPlay(timeout){
+  if(!G||G.phase!=='play') return;
+  stopTimer(); stopAudio(); G.tok++;
+  G.phase='judge'; G.running=false;
+  if(timeout) sfx('buzz');
+  render();
+}
+
+/* ---------- Résultat d'une manche ---------- */
+function judge(ok){
+  if(!G||G.phase!=='judge') return;
+  const p=cur(); let msg;
+  if(ok){
+    p.score+=p.mult; p.streak++; p.run=(p.run||0)+1;
+    msg='✓ '+p.name+' gagne la manche (+'+p.mult+')'; sfx('ok');
+  }else{
+    msg='✗ '+p.name+' rate sa manche';
+    if(p.goldAt){ msg+=' · joker en or perdu 😬'; }
+    p.streak=0; p.run=0; p.goldAt=null; sfx('ko');
+  }
+  p.mult=1; p.gage=null; G.msg=msg;
+  if(p.hand){ p.hand.left--; if(p.hand.left<=0) p.hand=null; }
+  G.pendingComeback=ok&&(p.run||0)>=7&&G.players.length>1;
+  if(p.score>=G.target){ endGame(); return; }
+  if(ok&&p.streak===3&&!p.goldAt){ G.phase='streak'; sfx('streak'); render(); return; }
+  if(ok&&p.goldAt&&p.streak>=p.goldAt){ giveJoker(p,'gold'); return; }
+  nextTurn();
+}
+function streakChoice(now){
+  const p=cur();
+  if(now){ giveJoker(p,'norm'); }
+  else { p.goldAt=5; G.msg='⭐ '+p.name+' mise sur un joker en or : 2 victoires de plus d’affilée !'; nextTurn(); }
+}
+function giveJoker(p,kind){
+  const gold=kind==='gold';
+  const j=draw('joker'+kind,gold?JOK_GOLD:JOK_NORM);
+  const idx=G.players.indexOf(p), tIdx=(idx+1)%G.players.length, tgt=G.players[tIdx];
+  const fill=s=>s.replace(/\{T\}/g,tgt.name).replace(/\{F\}/g,p.name);
+  let extra='';
+  j.fx.forEach(f=>{
+    if(f.t==='points') p.score+=f.n;
+    else if(f.t==='mult') p.mult=Math.max(p.mult,f.n);
+    else if(f.t==='reroll') p.rerolls++;
+    else if(f.t==='bonus') p.bonus+=f.n;
+    else if(f.t==='malus') tgt.malus=f.n;
+    else if(f.t==='gage') tgt.gage=fill(f.text);
+    else if(f.t==='steal'){
+      const others=G.players.filter(x=>x!==p).sort((a,b)=>b.score-a.score);
+      if(others[0]&&others[0].score>0){ others[0].score--; p.score++; extra='Point volé à '+others[0].name+' !'; }
+      else extra='Personne n’a de point à voler… dommage !';
+    }
+  });
+  p.streak=0; p.goldAt=null;
+  G.joker={gold,icon:j.icon,title:j.title,desc:fill(j.desc),extra};
+  G.phase='joker'; sfx(gold?'jackpot':'joker'); render();
+}
+function jokerOk(){
+  if(!G||G.phase!=='joker') return;
+  if(cur().score>=G.target){ endGame(); return; }
+  G.joker=null; nextTurn();
+}
+function nextTurn(){
+  if(G.pendingComeback){ G.pendingComeback=false; startComeback(); return; }
+  advance();
+}
+function startComeback(){
+  const n=G.players.length, a=G.cur; let b=-1;
+  for(let k=1;k<n;k++){ const i=(a+k)%n; if(b<0||G.players[i].score<G.players[b].score) b=i; }
+  G.comeback={a:a,b:b,options:shuffle(HANDICAPS).slice(0,3)};
+  G.phase='comeback'; sfx('joker'); render();
+}
+function pickHandicap(i){
+  if(!G||G.phase!=='comeback') return;
+  const cb=G.comeback, A=G.players[cb.a], B=G.players[cb.b], o=cb.options[i]; if(!o) return;
+  A.hand={text:o.text,left:3,time:o.time||0}; A.run=0;
+  G.msg='🎭 '+B.name+' impose à '+A.name+' pendant 3 tours : '+o.text;
+  G.comeback=null; sfx('ok'); advance();
+}
+function advance(){
+  G.cur=(G.cur+1)%G.players.length; G.round++; G.phase='pick'; G.mode=null; G.card=null; G.notice='';
+  saveGame(); render();
+}
+function endGame(){
+  stopTimer(); stopAudio(); G.phase='end'; clearGame(); sfx('win'); render();
+}
+
+/* =====================================================================
+   AFFICHAGE
+   ===================================================================== */
+function chipsHTML(){
+  return '<div class="chips">'+G.players.map((p,i)=>
+    '<div class="chip'+(i===G.cur&&G.phase!=='end'?' act':'')+'" style="--pc:'+p.color+'"><span class="dot"></span><span class="nm">'+esc(p.name)+'</span><b class="sc">'+p.score+'</b>'
+    +(p.streak>=2?'<span class="fl">🔥'+p.streak+'</span>':'')+(p.goldAt?'<span class="fl">⭐</span>':'')+(p.mult>1?'<span class="fl">×'+p.mult+'</span>':'')+(p.rerolls?'<span class="fl">🔄</span>':'')+(p.hand?'<span class="fl">🎭'+p.hand.left+'</span>':'')
+    +'</div>').join('')+'</div>';
+}
+function timerHTML(){
+  return '<div class="timer" data-timer><div class="tnum" data-t>'+Math.ceil(G.timeLeft)+'</div><div class="tbar"><i data-bar></i></div></div>';
+}
+function clueHTML(){
+  const c=G.card;
+  if(G.mode==='blind'&&(!c||G.loading)) return '<div class="card"><div class="tag">🎧 Blind test</div><div class="spin"></div><div class="sub">Recherche d’un extrait…</div></div>';
+  if(!c) return '';
+  if(c.type==='blind') return '<div class="card"><div class="tag">🎧 Blind test</div><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="q">Quel titre ? Quel artiste ?</div></div>';
+  if(c.type==='paroles') return '<div class="card"><div class="tag">🎤 N’oubliez pas les paroles</div><div class="big">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><div class="how">'+esc(c.how)+' !</div></div>';
+  const intro={mot:'Chante une phrase qui contient le mot',artiste:'Chante un morceau de',theme:'Chante une chanson qui parle de'}[c.kind];
+  return '<div class="card"><div class="tag">⭐ Staraoké</div><div class="how">'+intro+'</div><div class="big word">'+esc(c.value)+'</div></div>';
+}
+function answerHTML(){
+  const c=G.card; if(!c) return '';
+  if(c.type==='blind') return '<div class="card"><div class="tag">La réponse</div>'+(c.cover?'<img class="cover" alt="" src="'+esc(c.cover)+'">':'')+'<div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div></div>';
+  if(c.type==='paroles'){
+    const q=encodeURIComponent('paroles '+c.title+' '+c.artist);
+    return '<div class="card"><div class="tag">🎤 '+esc(c.how)+'</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">🔎 Vérifier les paroles</a></div>';
+  }
+  const t={mot:'Une phrase avec le mot « '+esc(c.value)+' » ?',artiste:'Un morceau de '+esc(c.value)+' ?',theme:'Une chanson sur '+esc(c.value)+' ?'}[c.kind];
+  return '<div class="card"><div class="tag">⭐ Staraoké</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+t+'</div></div>';
+}
+function handBanner(p){
+  return p.hand?'<div class="gage">⚠️ Handicap ('+p.hand.left+' tour'+(p.hand.left>1?'s':'')+' restant'+(p.hand.left>1?'s':'')+') : '+esc(p.hand.text)+'</div>':'';
+}
+function bodyHTML(side){
+  const p=cur(), activeZone=(seat(G.cur)===side), judgeZone=(G.layout==='side'||!activeZone);
+  const pc='style="--pc:'+p.color+'"';
+  const msg=G.msg?'<div class="msg">'+esc(G.msg)+'</div>':'';
+  switch(G.phase){
+   case 'pick':{
+     if(!activeZone) return msg+'<div class="who" '+pc+'><b>'+esc(p.name)+'</b> choisit son jeu…</div><div class="sub">Manche '+G.round+' · premier à '+G.target+' pts</div>'+(p.gage?'<div class="gage">🎭 Gage pour '+esc(p.name)+' : '+esc(p.gage)+'</div>':'')+handBanner(p);
+     let h=msg+'<div class="who" '+pc+'>À toi, <b>'+esc(p.name)+'</b> !</div>';
+     if(p.gage) h+='<div class="gage">🎭 Gage : '+esc(p.gage)+'</div>';
+     h+=handBanner(p);
+     h+='<div class="grid'+(G.modes.length===1?' one':'')+'">'+G.modes.map(m=>'<button class="mb" data-act="pick" data-m="'+m+'"><span class="ic">'+MODES[m].icon+'</span><span>'+MODES[m].label+'</span></button>').join('')
+       +(G.modes.length>1?'<button class="mb" data-act="pick" data-m="rand"><span class="ic">🎲</span><span>Surprise !</span></button>':'')+'</div>';
+     h+='<div class="sub">Manche '+G.round+' · premier à '+G.target+' pts</div>';
+     return h;
+   }
+   case 'play':{
+     let h='';
+     if(G.notice) h+='<div class="msg">'+esc(G.notice)+'</div>';
+     if(!activeZone||G.layout==='side') h+='<div class="who" '+pc+'><b>'+esc(p.name)+'</b> joue</div>';
+     h+=clueHTML();
+     if(p.gage) h+='<div class="gage">🎭 Gage : '+esc(p.gage)+'</div>';
+     h+=handBanner(p);
+     h+=timerHTML();
+     if(activeZone){
+       if(G.needTap) h+='<button class="btn gold" data-act="playaudio">▶ Lancer l’extrait</button>';
+       else if(!G.loading) h+='<button class="btn ghost" data-act="found">✋ J’ai trouvé / J’ai fini</button>';
+       if(p.rerolls>0&&!G.loading) h+='<button class="btn ghost" data-act="reroll">🔄 Changer de carte (joker)</button>';
+     }
+     return h;
+   }
+   case 'judge':{
+     let h=answerHTML();
+     if(judgeZone) h+='<div class="q">'+esc(p.name)+' a-t-il réussi ?</div><div class="row"><button class="btn ko" data-act="judge" data-v="0">✗ Raté</button><button class="btn ok" data-act="judge" data-v="1">✓ Réussi</button></div>';
+     else h+='<div class="sub">Les autres décident…</div>';
+     return h;
+   }
+   case 'streak':{
+     if(!activeZone) return '<div class="joker-ic">🔥</div><div class="who" '+pc+'><b>'+esc(p.name)+'</b> est sur une bonne lancée !</div><div class="sub">3 manches gagnées d’affilée</div>';
+     return '<div class="joker-ic">🔥</div><div class="who" '+pc+'>Belle lancée, <b>'+esc(p.name)+'</b> !</div><div class="sub">3 victoires d’affilée. Un joker t’attend :</div>'
+       +'<button class="btn" data-act="jokernow">🎁 Joker normal, tout de suite</button>'
+       +'<button class="btn gold" data-act="jokerwait">⭐ Miser : joker en or après 2 victoires de plus</button>'
+       +'<div class="sub">Si tu perds avant, le joker est perdu.</div>';
+   }
+   case 'joker':{
+     const j=G.joker;
+     return '<div class="joker-kind">'+(j.gold?'⭐ JOKER EN OR ⭐':'JOKER')+'</div><div class="joker-ic">'+j.icon+'</div><div class="who" '+pc+'>'+esc(j.title)+'</div>'
+       +'<div class="q" style="font-weight:600">'+esc(j.desc)+'</div>'+(j.extra?'<div class="msg">'+esc(j.extra)+'</div>':'')
+       +(activeZone||G.layout==='side'?'<button class="btn ok" data-act="jokerok">OK !</button>':'<div class="sub">en attente de '+esc(p.name)+'…</div>');
+   }
+   case 'comeback':{
+     const cb=G.comeback, A=G.players[cb.a], B=G.players[cb.b];
+     if(G.layout==='face'&&seat(cb.b)!==side) return '<div class="joker-ic">🆘</div><div class="who"><b style="color:'+B.color+'">'+esc(B.name)+'</b> prépare un handicap pour <b style="color:'+A.color+'">'+esc(A.name)+'</b>…</div><div class="sub">'+esc(A.name)+' a gagné 7 manches d’affilée</div>';
+     return '<div class="joker-ic">🆘</div><div class="who">Coup de pouce, <b style="color:'+B.color+'">'+esc(B.name)+'</b> !</div><div class="sub"><b>'+esc(A.name)+'</b> a gagné 7 manches d’affilée. Choisis son handicap pour 3 tours :</div>'
+       +'<div class="grid one">'+cb.options.map((o,i)=>'<button class="btn ghost" data-act="handicap" data-i="'+i+'">'+esc(o.text)+'</button>').join('')+'</div>';
+   }
+   case 'end':{
+     const sorted=G.players.slice().sort((a,b)=>b.score-a.score), top=sorted[0].score;
+     const winners=sorted.filter(x=>x.score===top);
+     let h='<div class="trophy">🏆</div><div class="who">'+(winners.length>1?'Égalité : ':'')+winners.map(w=>'<b style="color:'+w.color+'">'+esc(w.name)+'</b>').join(' & ')+(winners.length>1?'':' gagne !')+'</div>';
+     h+='<div class="rank">'+sorted.map(x=>'<div class="r'+(x.score===top?' w':'')+'" style="--pc:'+x.color+'"><span class="dot"></span><span class="nm">'+esc(x.name)+'</span><b class="sc">'+x.score+'</b></div>').join('')+'</div>';
+     h+='<div class="row"><button class="btn" data-act="again">🔁 Rejouer</button><button class="btn ghost" data-act="quit2">Menu</button></div>';
+     return h;
+   }
+  }
+  return '';
+}
+function render(){
+  if(!G){ return; }
+  $('#screen-game').classList.toggle('side',G.layout==='side');
+  const p=cur(), dense=(G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls);
+  const bc='body'+(dense?' dense':'');
+  const zb=$('#zb'); zb.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('bottom')+'</div>';
+  if(G.layout==='face'){ const zt=$('#zt'); zt.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('top')+'</div>'; }
+  updateTimerUI();
+}
+
+/* ---------- Menu pause ---------- */
+function openMenu(){
+  if(!G) return;
+  if(G.phase==='play'&&G.running){ G.timeLeft=Math.max(0,(endAt-Date.now())/1000); stopTimer(); try{ player.pause(); }catch(e){} G.pausedPlay=true; }
+  const ov=$('#overlay'); ov.hidden=false;
+  ov.innerHTML='<div class="panel"><h3>⏸ Pause</h3><button class="btn" data-act="closemenu">▶ Reprendre</button><button class="btn ghost" data-act="finish">🏁 Terminer la partie</button><button class="btn ghost" data-act="quit">🚪 Quitter vers le menu</button></div>';
+}
+function closeMenu(){
+  $('#overlay').hidden=true;
+  if(G&&G.pausedPlay){ G.pausedPlay=false; if(G.phase==='play'){ if(G.mode==='blind'&&G.card){ try{ player.play().catch(()=>{}); }catch(e){} } startTimer(); } }
+}
+
+/* ---------- Mes cartes (chansons, artistes, mots personnels) ---------- */
+function openCards(){
+  const ov=$('#overlay'); ov.hidden=false;
+  ov.innerHTML='<div class="panel wide"><h3>✏️ Mes cartes</h3><p class="hint">Un élément par ligne. Vos chansons sortent plus souvent que les autres, en blind test comme en paroles.</p>'
+   +'<label class="lbl">Chansons <small>(Titre - Artiste)</small></label><textarea id="tSongs" rows="5" placeholder="Les Champs-Élysées - Joe Dassin"></textarea><div class="cnt" id="cSongs"></div>'
+   +'<label class="lbl">Artistes <small>(Staraoké)</small></label><textarea id="tArtists" rows="3"></textarea>'
+   +'<label class="lbl">Mots ou thèmes <small>(Staraoké)</small></label><textarea id="tWords" rows="3"></textarea>'
+   +'<button class="btn" data-act="closecards">OK</button></div>';
+  const bind=(id,key)=>{ const t=$(id); t.value=cfg.custom[key]||''; t.addEventListener('input',()=>{ cfg.custom[key]=t.value; saveCfg(); count(); }); };
+  const count=()=>{
+    const ok=customSongs().length, all=parseLines(cfg.custom.songs).length;
+    $('#cSongs').textContent=ok+' chanson'+(ok>1?'s':'')+' reconnue'+(ok>1?'s':'')+(all>ok?' · '+(all-ok)+' ligne(s) sans « - » ignorée(s)':'');
+  };
+  bind('#tSongs','songs'); bind('#tArtists','artists'); bind('#tWords','words'); count();
+}
+
+/* ---------- Écran toujours allumé ---------- */
+let wl=null;
+async function lockScreen(){ try{ if('wakeLock' in navigator&&!wl){ wl=await navigator.wakeLock.request('screen'); wl.addEventListener('release',()=>{wl=null;}); } }catch(e){ wl=null; } }
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){ if(G) lockScreen(); }
+  else if(G&&G.phase==='play'&&G.running&&$('#overlay').hidden){ openMenu(); }
+});
+
+/* =====================================================================
+   ÉVÉNEMENTS
+   ===================================================================== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act;
+  ensureAC();
+  switch(a){
+    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout')?v:Number(v); saveCfg(); syncSetup(); break; }
+    case 'mode':{ const m=b.dataset.m; if(cfg.modes[m]&&enabledModes().length===1){ toast('Garde au moins un jeu'); break; } cfg.modes[m]=!cfg.modes[m]; saveCfg(); syncSetup(); break; }
+    case 'sound':{ cfg.sound=!cfg.sound; saveCfg(); syncSetup(); if(cfg.sound) sfx('ok'); break; }
+    case 'genre':{ const g=b.dataset.g; cfg.genres[g]=!cfg.genres[g]; saveCfg(); syncSetup(); break; }
+    case 'mycards': openCards(); break;
+    case 'closecards': $('#overlay').hidden=true; syncSetup(); break;
+    case 'handicap': pickHandicap(Number(b.dataset.i)); break;
+    case 'start': startGame(); break;
+    case 'resume': resumeGame(); break;
+    case 'install': doInstall(); break;
+    case 'menu': openMenu(); break;
+    case 'closemenu': closeMenu(); break;
+    case 'finish': $('#overlay').hidden=true; if(G){ G.pausedPlay=false; endGame(); } break;
+    case 'quit': if(confirm('Quitter la partie en cours ?')){ $('#overlay').hidden=true; clearGame(); showSetup(); } break;
+    case 'quit2': clearGame(); showSetup(); break;
+    case 'again': startGame(); break;
+    case 'pick': pickMode(b.dataset.m); break;
+    case 'found': endPlay(false); break;
+    case 'reroll': rerollCard(); break;
+    case 'playaudio': playAudioTap(); break;
+    case 'judge': judge(b.dataset.v==='1'); break;
+    case 'jokernow': streakChoice(true); break;
+    case 'jokerwait': streakChoice(false); break;
+    case 'jokerok': jokerOk(); break;
+  }
+});
+
+/* ---------- Installation (PWA) ---------- */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; $('#installBtn').hidden=false; });
+window.addEventListener('appinstalled',()=>{ $('#installBtn').hidden=true; deferredPrompt=null; });
+async function doInstall(){ if(!deferredPrompt) return; deferredPrompt.prompt(); try{ await deferredPrompt.userChoice; }catch(e){} deferredPrompt=null; $('#installBtn').hidden=true; }
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(isIOS&&!standalone) $('#iosHint').hidden=false;
+
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+
+syncSetup();
+</script>
+</body>
+</html>
