@@ -157,7 +157,20 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 .duelb{background:linear-gradient(135deg,#f97316,#dc2626);border-radius:12px;padding:5px 12px;font-weight:800;font-size:14px;width:100%;text-align:center;line-height:1.25}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .dgrid .btn{padding:10px 6px}.dgrid .full{grid-column:1/-1}
+.dp{display:flex;flex-direction:column;gap:6px;width:100%}
+.dprow{display:flex;align-items:center;gap:6px;width:100%}
+.dprow .nm{flex:0 0 24%;max-width:110px;font-weight:800;color:var(--pc);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.dopts{display:flex;gap:4px;flex:1}
+.dopts button{white-space:nowrap;flex:1;padding:8px 2px;border-radius:10px;border:2px solid #ffffff2a;background:#ffffff0f;font-weight:800;font-size:15px}
+.dopts button.on{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#fff8}
+.dopts button.on.x{background:var(--ko)}.dopts button.on.f{background:var(--ok);color:#04301a}
+.dp.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dp.two .dprow{flex-direction:column;align-items:stretch;gap:2px}
+.dp.two .dprow .nm{max-width:none;flex:none;text-align:center;font-size:13px}
+.dp.two .dopts button{padding:4px 0;font-size:13px}
+.dp.two+.btn{padding:6px 10px;font-size:14px}
 .dense{gap:6px}
+.dense .cover{width:40px;height:40px}
 .dense .dseg button{padding:6px 4px;font-size:14px}
 .dense .duelb{font-size:12px;padding:3px 10px}
 .dense .sub{display:none}
@@ -167,14 +180,15 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 .dense .mb{flex-direction:row;gap:8px;min-height:46px;padding:6px 8px;font-size:clamp(12px,1.9dvh,14px)}
 .dense .mb .ic{font-size:22px}
 .dense .btn{padding:8px 12px;font-size:15px}
-.dense .card{padding:8px 12px}
+.dense .card{padding:6px 12px}
+.dense .card .big{font-size:20px!important}
 .dense .big{font-size:clamp(20px,4dvh,30px)}
 .dense .tnum{font-size:clamp(24px,4.6dvh,34px)}
 @media (max-height:700px){
   .body{gap:6px}.sub{display:none}
   .mb{min-height:52px;flex-direction:row;gap:8px}.mb .ic{font-size:22px}
   .btn{padding:9px 12px;font-size:15px}.joker-ic,.trophy{font-size:36px}
-  .dense .card .tag{display:none}.dense .btn{padding:6px 10px;font-size:14px}.dense .gage{font-size:11px;padding:2px 8px}
+  .dense .card .tag{display:none}.dense .btn{padding:6px 10px;font-size:14px}.dense .gage{font-size:11px;padding:2px 8px}.dense .cover{display:none}
 }
 
 /* ---------- Grands écrans (Fold, tablette) ---------- */
@@ -255,6 +269,16 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
     </div>
 
     <div class="sec">
+      <h2>Difficulté du blind test</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="diff" data-v="easy">😊 Facile</button>
+        <button data-act="cfg" data-key="diff" data-v="mid">🎧 Moyen</button>
+        <button data-act="cfg" data-key="diff" data-v="hard">🔥 Difficile</button>
+      </div>
+      <p class="foot" id="diffHint" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="sec">
       <h2>Victoire à</h2>
       <div class="seg">
         <button data-act="cfg" data-key="target" data-v="5">5 pts</button>
@@ -299,7 +323,7 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 const GENRES={
  chanson:['🥖','Chanson française'],varfr:['🎙️','Variété & pop FR'],rapfr:['🎤','Rap & urbain FR'],rock:['🎸','Rock & indé'],
  pop:['✨','Pop internationale'],retro:['🪩','Disco, années 80-90'],cine:['🎬','Ciné & Disney'],latino:['💃','Latino'],
- soul:['🎷','Soul, reggae & hip-hop'],electro:['🎧','Électro & dance'],musical:['🎭','Comédies musicales'],noel:['🎄','Noël']
+ soul:['🎷','Soul, reggae & hip-hop'],electro:['🎧','Électro & dance'],musical:['🎭','Comédies musicales'],disney:['🏰','Disney'],noel:['🎄','Noël']
 };
 function S(g,l){ return l.map(x=>[x[0],x[1],g]); }
 const SONGS=[].concat(
@@ -357,6 +381,11 @@ const SONGS=[].concat(
   ['Debout les fous','Mozart, l’opéra rock'],['Si je défaille','Mozart, l’opéra rock'],['Penser l’impossible','Mozart, l’opéra rock'],['Le trublion','Mozart, l’opéra rock'],
   ['Être à la hauteur','Le Roi Soleil'],['Je fais de toi mon essentiel','Le Roi Soleil'],['Un geste de vous','Le Roi Soleil'],['Ça marche','Le Roi Soleil'],
   ['Encore du temps','Le Roi Soleil'],['Contre ceux d’en haut','Le Roi Soleil'],['À qui la faute ?','Le Roi Soleil'],['Alors d’accord','Le Roi Soleil'],['Entre ciel et terre','Le Roi Soleil']]),
+ S('disney',[['Hakuna Matata','Le Roi Lion'],['L’amour brille sous les étoiles','Le Roi Lion'],['Je voudrais déjà être roi','Le Roi Lion'],['L’Histoire de la vie','Le Roi Lion'],
+  ['Libérée, délivrée','La Reine des neiges'],['Ce rêve bleu','Aladdin'],['Nuits d’Arabie','Aladdin'],['Sous l’océan','La Petite Sirène'],['Embrasse-la','La Petite Sirène'],
+  ['Histoire éternelle','La Belle et la Bête'],['L’Air du vent','Pocahontas'],['Au détour de la rivière','Pocahontas'],['Comme un homme','Mulan'],['Rien qu’un jour','Le Bossu de Notre-Dame'],
+  ['Au bout du rêve','La Princesse et la Grenouille'],['Il en faut peu pour être heureux','Le Livre de la jungle'],['Supercalifragilisticexpialidocious','Mary Poppins'],
+  ['Tout le monde veut devenir un cat','Les Aristochats'],['Je suis ton ami','Toy Story'],['L’Explorateur','Vaiana'],['Vers le ciel','Rebelle']]),
  S('latino',[['Despacito','Luis Fonsi'],['Waka Waka','Shakira'],['Hips Don’t Lie','Shakira'],['Macarena','Los del Río'],['La Bamba','Ritchie Valens'],
   ['Bailando','Enrique Iglesias'],['Danza Kuduro','Don Omar'],['Gasolina','Daddy Yankee'],['Livin’ la Vida Loca','Ricky Martin'],['Mi Gente','J Balvin'],
   ['Havana','Camila Cabello'],['Aserejé','Las Ketchup'],['Bamboléo','Gipsy Kings'],['Vivir mi vida','Marc Anthony'],['Oye Como Va','Santana'],
@@ -464,7 +493,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clea
    ===================================================================== */
 const CFG_KEY='dr_cfg_v1', GAME_KEY='dr_game_v1';
 const allGenresOn=()=>Object.keys(GENRES).reduce((o,g)=>(o[g]=true,o),{});
-let cfg={n:2,layout:'face',names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
+let cfg={n:2,layout:'face',names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,diff:'mid',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
 try{ const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(s){ cfg=Object.assign(cfg,s); cfg.modes=Object.assign({blind:true,paroles:true,star:true},s.modes||{}); cfg.genres=Object.assign(allGenresOn(),s.genres||{}); cfg.custom=Object.assign({songs:'',artists:'',words:''},s.custom||{}); } }catch(e){}
 function saveCfg(){ try{ localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); }catch(e){} }
 function enabledModes(){ return Object.keys(MODES).filter(m=>cfg.modes[m]); }
@@ -480,6 +509,7 @@ function syncSetup(){
   $$('#screen-setup .seg button').forEach(b=>{ b.classList.toggle('on', String(cfg[b.dataset.key])===b.dataset.v); });
   $$('#screen-setup [data-act="mode"]').forEach(b=>b.classList.toggle('on',!!cfg.modes[b.dataset.m]));
   $('#soundTog').classList.toggle('on',cfg.sound);
+  $('#diffHint').textContent={easy:'Extrait pris au début du morceau, avec un indice sur le style.',mid:'Extrait pris au hasard dans le morceau.',hard:'Extrait au hasard, 6 secondes seulement, puis silence.'}[cfg.diff||'mid'];
   const hints={
     2:'Téléphone posé à plat entre vous : un joueur de chaque côté. L’écran se retourne tout seul vers celui qui joue.',
     3:'Joueurs 1 et 3 d’un côté, joueur 2 en face. L’écran se retourne vers celui qui joue.',
@@ -540,10 +570,13 @@ let G=null;
 const player=$('#player');
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 function unlockAudio(){ try{ player.src=SILENT; const p=player.play(); p&&p.catch&&p.catch(()=>{}); }catch(e){} }
-function stopAudio(){ try{ player.pause(); }catch(e){} }
+let cutH=null;
+function armCut(){ clearTimeout(cutH); if(cfg.diff==='hard') cutH=setTimeout(()=>{ try{ player.pause(); }catch(e){} },6000); }
+function stopAudio(){ clearTimeout(cutH); try{ player.pause(); }catch(e){} }
 
 const seat=i=>G.layout==='face'?(i%2===0?'bottom':'top'):'bottom';
 const cur=()=>G.players[G.cur];
+const fmt=n=>{ const f=Math.floor(n); return n%1?(f?f+'½':'½'):String(f); };
 
 function startGame(){
   const songs=songPool(), fav=customSongs();
@@ -642,8 +675,8 @@ async function findTrack(){
     try{
       const d=await itunes(s[0]+' '+s[1]);
       const na=norm(s[1]), nt=norm(s[0]);
-      const hit=(d.results||[]).find(x=>x.previewUrl && (s[2]==='musical'||norm(x.artistName).includes(na)||na.includes(norm(x.artistName))) && (norm(x.trackName).includes(nt.slice(0,8))||nt.includes(norm(x.trackName).slice(0,8))));
-      if(hit) return {title:hit.trackName,artist:hit.artistName,cover:(hit.artworkUrl100||'').replace('100x100','200x200'),preview:hit.previewUrl};
+      const hit=(d.results||[]).find(x=>x.previewUrl && (s[2]==='musical'||s[2]==='disney'||norm(x.artistName).includes(na)||na.includes(norm(x.artistName))) && (norm(x.trackName).includes(nt.slice(0,8))||nt.includes(norm(x.trackName).slice(0,8))));
+      if(hit) return {title:hit.trackName,artist:hit.artistName,cover:(hit.artworkUrl100||'').replace('100x100','200x200'),preview:hit.previewUrl,hint:(GENRES[s[2]]?GENRES[s[2]][1]:'')};
     }catch(e){ if(k===2) throw e; }
   }
   throw new Error('no track');
@@ -659,13 +692,13 @@ async function loadBlind(){
   try{
     const t=await findTrack();
     if(!G||token!==G.tok||G.phase!=='play') return;
-    G.card={type:'blind',title:t.title,artist:t.artist,cover:t.cover};
+    G.card={type:'blind',title:t.title,artist:t.artist,cover:t.cover,hint:t.hint||''};
     player.src=t.preview; try{ player.load(); }catch(e){}
     await waitMeta(4000);
     if(!G||token!==G.tok||G.phase!=='play') return;
-    try{ if(isFinite(player.duration)&&player.duration>G.total+12) player.currentTime=rnd(8); else if(isFinite(player.duration)&&player.duration>G.total+2) player.currentTime=rnd(Math.floor(player.duration-G.total-1)); }catch(e){}
+    try{ if(cfg.diff==='easy') player.currentTime=0; else if(isFinite(player.duration)&&player.duration>G.total+12) player.currentTime=rnd(8); else if(isFinite(player.duration)&&player.duration>G.total+2) player.currentTime=rnd(Math.floor(player.duration-G.total-1)); }catch(e){}
     G.loading=false;
-    try{ await player.play(); G.needTap=false; sfx('start'); startTimer(); }
+    try{ await player.play(); G.needTap=false; armCut(); sfx('start'); startTimer(); }
     catch(e){ G.needTap=true; }
     render();
   }catch(e){
@@ -677,7 +710,7 @@ async function loadBlind(){
 }
 function playAudioTap(){
   const token=G.tok;
-  player.play().then(()=>{ if(!G||token!==G.tok) return; G.needTap=false; sfx('start'); startTimer(); render(); })
+  player.play().then(()=>{ if(!G||token!==G.tok) return; G.needTap=false; armCut(); sfx('start'); startTimer(); render(); })
     .catch(()=>{ toast('Impossible de lancer le son'); });
 }
 
@@ -706,7 +739,7 @@ function updateTimerUI(){
 function endPlay(timeout){
   if(!G||G.phase!=='play') return;
   stopTimer(); stopAudio(); G.tok++;
-  G.phase='judge'; G.running=false;
+  G.phase='judge'; G.running=false; G.dp=G.players.map(()=>0);
   if(timeout) sfx('buzz');
   render();
 }
@@ -717,7 +750,7 @@ function judge(ok){
   const p=cur(); let msg;
   if(ok){
     p.score+=p.mult; p.streak++; p.run=(p.run||0)+1;
-    msg='✓ '+p.name+' gagne la manche (+'+p.mult+')'; sfx('ok');
+    msg='✓ '+p.name+' gagne la manche (+'+fmt(p.mult)+')'; sfx('ok');
   }else{
     msg='✗ '+p.name+' rate sa manche';
     if(p.goldAt){ msg+=' · joker en or perdu 😬'; }
@@ -731,6 +764,45 @@ function judge(ok){
   if(ok&&p.goldAt&&p.streak>=p.goldAt){ giveJoker(p,'gold'); return; }
   nextTurn();
 }
+function judgeHalf(kind){
+  if(!G||G.phase!=='judge') return;
+  const p=cur(), pts=0.5*p.mult;
+  p.score+=pts; sfx('ok');
+  G.msg='½ '+p.name+' : '+(kind==='t'?'le titre':'l’artiste')+' seulement (+'+fmt(pts)+')';
+  p.mult=1; p.gage=null;
+  if(p.hand){ p.hand.left--; if(p.hand.left<=0) p.hand=null; }
+  G.pendingComeback=false;
+  if(p.score>=G.target){ endGame(); return; }
+  nextTurn();
+}
+function afterDuel(full){
+  const n=G.players.length;
+  if(G.players.some(x=>x.score>=G.target)){ endGame(); return; }
+  const w=full.find(i=>{ const x=G.players[i]; return (x.streak===3&&!x.goldAt)||(x.goldAt&&x.streak>=x.goldAt)||((x.run||0)>=7&&n>1); });
+  G.pendingComeback=false;
+  if(w===undefined){ nextTurn(); return; }
+  const x=G.players[w]; G.cur=w; G.pendingComeback=(x.run||0)>=7&&n>1;
+  if(x.streak===3&&!x.goldAt){ G.phase='streak'; sfx('streak'); render(); return; }
+  if(x.goldAt&&x.streak>=x.goldAt){ giveJoker(x,'gold'); return; }
+  nextTurn();
+}
+function judgeDuelBlind(){
+  if(!G||G.phase!=='judge'||!G.rd||!G.dp) return;
+  const p=cur(), full=[], parts=[]; G.turnOf=G.cur;
+  const lost=[];
+  G.players.forEach((x,i)=>{
+    const v=G.dp[i]||0;
+    if(v===3){ x.score+=x.mult; x.streak++; x.run=(x.run||0)+1; full.push(i); parts.push(x.name+' +'+fmt(x.mult)); x.mult=1; }
+    else if(v===1||v===2){ x.score+=0.5*x.mult; parts.push(x.name+' +'+fmt(0.5*x.mult)+' ('+(v===1?'titre':'artiste')+')'); x.mult=1; }
+    else { if(x.goldAt) lost.push(x.name); x.streak=0; x.run=0; x.goldAt=null; }
+  });
+  p.mult=1; p.gage=null;
+  G.msg='⚔️ '+(parts.length?parts.join(' · '):'Personne ne marque')+(lost.length?' · joker en or perdu : '+lost.join(', ')+' 😬':'');
+  sfx(parts.length?'ok':'ko');
+  if(p.hand){ p.hand.left--; if(p.hand.left<=0) p.hand=null; }
+  G.dp=null;
+  afterDuel(full);
+}
 function judgeDuel(i){
   if(!G||G.phase!=='judge'||!G.rd) return;
   const p=cur(), n=G.players.length, w=(i>=0?G.players[i]:null), lost=[];
@@ -743,12 +815,7 @@ function judgeDuel(i){
   p.mult=1; p.gage=null; if(w) w.mult=1;
   G.msg=msg;
   if(p.hand){ p.hand.left--; if(p.hand.left<=0) p.hand=null; }
-  if(w) G.cur=i;
-  G.pendingComeback=!!w&&(w.run||0)>=7&&n>1;
-  if(w&&w.score>=G.target){ endGame(); return; }
-  if(w&&w.streak===3&&!w.goldAt){ G.phase='streak'; sfx('streak'); render(); return; }
-  if(w&&w.goldAt&&w.streak>=w.goldAt){ giveJoker(w,'gold'); return; }
-  nextTurn();
+  afterDuel(w?[i]:[]);
 }
 function streakChoice(now){
   const p=cur();
@@ -770,7 +837,7 @@ function giveJoker(p,kind){
     else if(f.t==='gage') tgt.gage=fill(f.text);
     else if(f.t==='steal'){
       const others=G.players.filter(x=>x!==p).sort((a,b)=>b.score-a.score);
-      if(others[0]&&others[0].score>0){ others[0].score--; p.score++; extra='Point volé à '+others[0].name+' !'; }
+      if(others[0]&&others[0].score>=1){ others[0].score--; p.score++; extra='Point volé à '+others[0].name+' !'; }
       else extra='Personne n’a de point à voler… dommage !';
     }
   });
@@ -814,7 +881,7 @@ function endGame(){
    ===================================================================== */
 function chipsHTML(){
   return '<div class="chips">'+G.players.map((p,i)=>
-    '<div class="chip'+(i===G.cur&&G.phase!=='end'?' act':'')+'" style="--pc:'+p.color+'"><span class="dot"></span><span class="nm">'+esc(p.name)+'</span><b class="sc">'+p.score+'</b>'
+    '<div class="chip'+(i===G.cur&&G.phase!=='end'?' act':'')+'" style="--pc:'+p.color+'"><span class="dot"></span><span class="nm">'+esc(p.name)+'</span><b class="sc">'+fmt(p.score)+'</b>'
     +(p.streak>=2?'<span class="fl">🔥'+p.streak+'</span>':'')+(p.goldAt?'<span class="fl">⭐</span>':'')+(p.mult>1?'<span class="fl">×'+p.mult+'</span>':'')+(p.rerolls?'<span class="fl">🔄</span>':'')+(p.hand?'<span class="fl">🎭'+p.hand.left+'</span>':'')
     +'</div>').join('')+'</div>';
 }
@@ -825,7 +892,7 @@ function clueHTML(){
   const c=G.card;
   if(G.mode==='blind'&&(!c||G.loading)) return '<div class="card"><div class="tag">🎧 Blind test</div><div class="spin"></div><div class="sub">Recherche d’un extrait…</div></div>';
   if(!c) return '';
-  if(c.type==='blind') return '<div class="card"><div class="tag">🎧 Blind test</div><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="q">Quel titre ? Quel artiste ?</div></div>';
+  if(c.type==='blind') return '<div class="card"><div class="tag">🎧 Blind test</div><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="q">Quel titre ? Quel artiste ?</div>'+(cfg.diff==='easy'&&c.hint?'<div class="sub" style="display:block">💡 Style : '+esc(c.hint)+'</div>':'')+(cfg.diff==='hard'?'<div class="sub" style="display:block">🔥 Extrait de 6 s seulement</div>':'')+'</div>';
   if(c.type==='paroles') return '<div class="card"><div class="tag">🎤 N’oubliez pas les paroles</div><div class="big">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><div class="how">'+esc(c.how)+' !</div></div>';
   const intro={mot:'Chante une phrase qui contient le mot',artiste:'Chante un morceau de',theme:'Chante une chanson qui parle de'}[c.kind];
   return '<div class="card"><div class="tag">⭐ Staraoké</div><div class="how">'+intro+'</div><div class="big word">'+esc(c.value)+'</div></div>';
@@ -878,11 +945,25 @@ function bodyHTML(side){
    }
    case 'judge':{
      let h=answerHTML();
+     const blindCard=!!(G.card&&G.card.type==='blind');
+     if(G.rd&&blindCard){
+       const dp=G.dp||[];
+       const many=G.players.length>2;
+       h+=(many?'<div class="sub" style="display:block;font-size:12px;font-weight:700">⚔️ 🎵 titre ½ · 🎤 artiste ½ · ✓ les deux = 1</div>':'<div class="q">⚔️ Qui a trouvé quoi ?</div><div class="sub" style="display:block">🎵 titre ½ · 🎤 artiste ½ · ✓ les deux = 1 point</div>')+'<div class="dp'+(many?' two':'')+'">'
+         +G.players.map((x,i)=>'<div class="dprow" style="--pc:'+x.color+'"><span class="nm">'+esc(x.name)+'</span><div class="dopts">'
+           +[['✗',0,'x'],['🎵½',1,''],['🎤½',2,''],['✓',3,'f']].map(o=>'<button class="'+o[2]+((dp[i]||0)===o[1]?' on':'')+'" data-act="dpick" data-i="'+i+'" data-v="'+o[1]+'">'+o[0]+'</button>').join('')
+           +'</div></div>').join('')+'</div><button class="btn ok" data-act="dsub">Valider</button>';
+       return h;
+     }
      if(G.rd){
        h+='<div class="q">⚔️ Qui a trouvé ?</div><div class="dgrid">'+G.players.map((x,i)=>'<button class="btn" style="box-shadow:inset 0 0 0 3px '+x.color+'" data-act="duelwin" data-i="'+i+'">🏆 '+esc(x.name)+'</button>').join('')+'<button class="btn ghost full" data-act="duelwin" data-i="-1">✗ Personne</button></div>';
        return h;
      }
-     if(judgeZone) h+='<div class="q">'+esc(p.name)+' a-t-il réussi ?</div><div class="row"><button class="btn ko" data-act="judge" data-v="0">✗ Raté</button><button class="btn ok" data-act="judge" data-v="1">✓ Réussi</button></div>';
+     if(judgeZone){
+       h+='<div class="q">'+esc(p.name)+' a-t-il réussi ?</div>';
+       if(blindCard) h+='<div class="dgrid"><button class="btn ok full" data-act="judge" data-v="1">✓ Titre + artiste</button><button class="btn" data-act="judgehalf" data-k="t">🎵 Titre seul ½</button><button class="btn" data-act="judgehalf" data-k="a">🎤 Artiste seul ½</button><button class="btn ko full" data-act="judge" data-v="0">✗ Raté</button></div>';
+       else h+='<div class="row"><button class="btn ko" data-act="judge" data-v="0">✗ Raté</button><button class="btn ok" data-act="judge" data-v="1">✓ Réussi</button></div>';
+     }
      else h+='<div class="sub">Les autres décident…</div>';
      return h;
    }
@@ -909,7 +990,7 @@ function bodyHTML(side){
      const sorted=G.players.slice().sort((a,b)=>b.score-a.score), top=sorted[0].score;
      const winners=sorted.filter(x=>x.score===top);
      let h='<div class="trophy">🏆</div><div class="who">'+(winners.length>1?'Égalité : ':'')+winners.map(w=>'<b style="color:'+w.color+'">'+esc(w.name)+'</b>').join(' & ')+(winners.length>1?'':' gagne !')+'</div>';
-     h+='<div class="rank">'+sorted.map(x=>'<div class="r'+(x.score===top?' w':'')+'" style="--pc:'+x.color+'"><span class="dot"></span><span class="nm">'+esc(x.name)+'</span><b class="sc">'+x.score+'</b></div>').join('')+'</div>';
+     h+='<div class="rank">'+sorted.map(x=>'<div class="r'+(x.score===top?' w':'')+'" style="--pc:'+x.color+'"><span class="dot"></span><span class="nm">'+esc(x.name)+'</span><b class="sc">'+fmt(x.score)+'</b></div>').join('')+'</div>';
      h+='<div class="row"><button class="btn" data-act="again">🔁 Rejouer</button><button class="btn ghost" data-act="quit2">Menu</button></div>';
      return h;
    }
@@ -919,7 +1000,7 @@ function bodyHTML(side){
 function render(){
   if(!G){ return; }
   $('#screen-game').classList.toggle('side',G.layout==='side');
-  const p=cur(), dense=((G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls||G.rd||G.duel))||(G.phase==='judge'&&G.rd);
+  const p=cur(), dense=((G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls||G.rd||G.duel))||(G.phase==='judge'&&(G.rd||(G.card&&G.card.type==='blind')));
   const bc='body'+(dense?' dense':'');
   const zb=$('#zb'); zb.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('bottom')+'</div>';
   if(G.layout==='face'){ const zt=$('#zt'); zt.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('top')+'</div>'; }
@@ -970,7 +1051,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act;
   ensureAC();
   switch(a){
-    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout')?v:Number(v); saveCfg(); syncSetup(); break; }
+    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout'||k==='diff')?v:Number(v); saveCfg(); syncSetup(); break; }
     case 'mode':{ const m=b.dataset.m; if(cfg.modes[m]&&enabledModes().length===1){ toast('Garde au moins un jeu'); break; } cfg.modes[m]=!cfg.modes[m]; saveCfg(); syncSetup(); break; }
     case 'sound':{ cfg.sound=!cfg.sound; saveCfg(); syncSetup(); if(cfg.sound) sfx('ok'); break; }
     case 'genre':{ const g=b.dataset.g; cfg.genres[g]=!cfg.genres[g]; saveCfg(); syncSetup(); break; }
@@ -992,6 +1073,9 @@ document.addEventListener('click',e=>{
     case 'playaudio': playAudioTap(); break;
     case 'judge': judge(b.dataset.v==='1'); break;
     case 'duel': if(G&&G.phase==='pick'){ G.duel=b.dataset.v==='1'; render(); } break;
+    case 'judgehalf': judgeHalf(b.dataset.k); break;
+    case 'dpick': if(G&&G.phase==='judge'&&G.dp){ G.dp[Number(b.dataset.i)]=Number(b.dataset.v); render(); } break;
+    case 'dsub': judgeDuelBlind(); break;
     case 'duelwin': judgeDuel(Number(b.dataset.i)); break;
     case 'fs': toggleFS(); break;
     case 'jokernow': streakChoice(true); break;
