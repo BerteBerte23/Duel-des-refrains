@@ -42,7 +42,8 @@ a{color:var(--gold)}
 .row>*{flex:1}
 
 /* ---------- Réglages ---------- */
-.setup{overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);gap:14px;-webkit-overflow-scrolling:touch;user-select:auto;-webkit-user-select:auto}
+.setup{overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);gap:14px;align-items:center;-webkit-overflow-scrolling:touch;user-select:auto;-webkit-user-select:auto}
+.setup>*{width:100%;max-width:560px;flex:none}
 .logo{text-align:center;padding-top:4px}
 .logo img{width:84px;height:84px;border-radius:22px;box-shadow:0 8px 24px #0008}
 .logo h1{margin:8px 0 2px;font-size:30px;letter-spacing:.5px;background:linear-gradient(90deg,#ffe27a,#ff4d8d,#29d3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -64,7 +65,7 @@ a{color:var(--gold)}
 .tog.on{border-color:#fff9;background:#ffffff1f}
 .tog.on .ck{background:var(--ok);border-color:var(--ok);color:#04301a}
 .tog small{display:block;font-weight:500;color:var(--mut);font-size:12px}
-.cta{display:flex;flex-direction:column;gap:10px;position:sticky;bottom:-2px;padding-top:6px;background:linear-gradient(transparent,var(--bg) 30%)}
+.cta{display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .foot{color:var(--mut);font-size:12px;line-height:1.4;text-align:center;padding:0 6px}
 
 /* ---------- Jeu ---------- */
@@ -149,7 +150,16 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 .cnt{font-size:12px;color:var(--mut)}
 
 /* ---------- Affichage compact (beaucoup d'infos ou petit écran) ---------- */
+.dseg{display:flex;gap:6px;width:100%}
+.dseg button{flex:1;border:2px solid #ffffff2a;background:#ffffff0f;border-radius:12px;padding:8px 4px;font-weight:800;font-size:15px}
+.dseg button.on{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#fff8}
+.dseg button.on.d{background:linear-gradient(135deg,#f97316,#dc2626)}
+.duelb{background:linear-gradient(135deg,#f97316,#dc2626);border-radius:12px;padding:5px 12px;font-weight:800;font-size:14px;width:100%;text-align:center;line-height:1.25}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.dgrid .btn{padding:10px 6px}.dgrid .full{grid-column:1/-1}
 .dense{gap:6px}
+.dense .dseg button{padding:6px 4px;font-size:14px}
+.dense .duelb{font-size:12px;padding:3px 10px}
 .dense .sub{display:none}
 .dense .msg,.dense .gage{font-size:12px;padding:3px 10px;line-height:1.25}
 .dense .who{font-size:clamp(17px,3dvh,22px)}
@@ -165,6 +175,16 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
   .mb{min-height:52px;flex-direction:row;gap:8px}.mb .ic{font-size:22px}
   .btn{padding:9px 12px;font-size:15px}.joker-ic,.trophy{font-size:36px}
   .dense .card .tag{display:none}.dense .btn{padding:6px 10px;font-size:14px}.dense .gage{font-size:11px;padding:2px 8px}
+}
+
+/* ---------- Grands écrans (Fold, tablette) ---------- */
+@media (min-width:600px){
+  .body{max-width:560px}
+  .chip{font-size:15px}.chip .sc{font-size:22px}.chip .nm{max-width:140px}
+}
+@media (min-width:600px) and (max-height:760px){
+  .dense .card .tag{display:none}
+  .zone-inner{padding:8px 12px}
 }
 
 /* ---------- Pause ---------- */
@@ -251,6 +271,7 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
     <div class="cta">
       <button class="btn xl" data-act="start">🎮 JOUER</button>
       <button class="btn ghost" data-act="resume" id="resumeBtn" hidden>↩ Reprendre la partie en cours</button>
+      <button class="btn ghost" data-act="fs" id="fsBtn" hidden>⛶ Passer en plein écran</button>
       <button class="btn ghost" data-act="install" id="installBtn" hidden>📲 Installer l’appli sur le téléphone</button>
       <p class="foot" id="iosHint" hidden>Sur iPhone : Safari → bouton Partager → « Sur l’écran d’accueil ».</p>
       <p class="foot">Le son du blind test vient d’extraits de 30 s fournis par iTunes (connexion Internet nécessaire). Les paroles ne sont jamais affichées : c’est vous qui les chantez !</p>
@@ -537,7 +558,7 @@ function startGame(){
   G={
     players:Array.from({length:cfg.n},(_,i)=>({name:(cfg.names[i]||'').trim()||('Joueur '+(i+1)),color:COLORS[i],score:0,streak:0,run:0,hand:null,goldAt:null,mult:1,bonus:0,malus:0,rerolls:0,gage:null})),
     layout:cfg.layout, target:cfg.target, baseDur:cfg.duration, modes:modes, songs:songs, favSongs:fav, artists:artistPool(), customWords:customWords(), comeback:null, pendingComeback:false,
-    cur:rnd(cfg.n), phase:'pick', round:1, msg:'', mode:null, card:null, loading:false, needTap:false, notice:'',
+    cur:rnd(cfg.n), turnOf:null, duel:false, rd:false, phase:'pick', round:1, msg:'', mode:null, card:null, loading:false, needTap:false, notice:'',
     total:cfg.duration, timeLeft:cfg.duration, running:false, joker:null, tok:0
   };
   showGame(); lockScreen(); render();
@@ -559,6 +580,7 @@ function resumeGame(){
   ensureAC(); unlockAudio(); bags={}; G=s; G.tok=0;
   if(!G.songs){ G.songs=songPool(); G.favSongs=customSongs(); G.artists=artistPool(); G.customWords=customWords(); }
   G.players.forEach(p=>{ if(p.run===undefined) p.run=p.streak||0; if(p.hand===undefined) p.hand=null; });
+  G.turnOf=null; G.rd=false; if(G.duel===undefined) G.duel=false;
   showGame(); lockScreen(); render();
 }
 
@@ -580,7 +602,7 @@ function pickMode(m){
   if(G.phase!=='pick') return;
   if(m==='rand') m=pick(G.modes);
   const p=cur();
-  G.mode=m; G.phase='play'; G.card=null; G.notice=''; G.needTap=false; G.msg='';
+  G.mode=m; G.phase='play'; G.card=null; G.notice=''; G.needTap=false; G.msg=''; G.rd=!!G.duel;
   let dur=p.malus||G.baseDur; if(p.hand&&p.hand.time) dur=Math.min(dur,p.hand.time); if(p.bonus) dur+=p.bonus; p.malus=0; p.bonus=0;
   G.total=dur; G.timeLeft=dur; G.running=false;
   if(m==='blind'){ G.loading=true; unlockAudio(); render(); loadBlind(); }
@@ -709,6 +731,25 @@ function judge(ok){
   if(ok&&p.goldAt&&p.streak>=p.goldAt){ giveJoker(p,'gold'); return; }
   nextTurn();
 }
+function judgeDuel(i){
+  if(!G||G.phase!=='judge'||!G.rd) return;
+  const p=cur(), n=G.players.length, w=(i>=0?G.players[i]:null), lost=[];
+  G.turnOf=G.cur;
+  G.players.forEach(x=>{ if(x!==w){ if(x.goldAt) lost.push(x.name); x.streak=0; x.run=0; x.goldAt=null; } });
+  let msg;
+  if(w){ w.score+=w.mult; w.streak++; w.run=(w.run||0)+1; msg='⚔️ '+w.name+' remporte le défi (+'+w.mult+')'; sfx('ok'); }
+  else { msg='⚔️ Personne ne marque'; sfx('ko'); }
+  if(lost.length) msg+=' · joker en or perdu : '+lost.join(', ')+' 😬';
+  p.mult=1; p.gage=null; if(w) w.mult=1;
+  G.msg=msg;
+  if(p.hand){ p.hand.left--; if(p.hand.left<=0) p.hand=null; }
+  if(w) G.cur=i;
+  G.pendingComeback=!!w&&(w.run||0)>=7&&n>1;
+  if(w&&w.score>=G.target){ endGame(); return; }
+  if(w&&w.streak===3&&!w.goldAt){ G.phase='streak'; sfx('streak'); render(); return; }
+  if(w&&w.goldAt&&w.streak>=w.goldAt){ giveJoker(w,'gold'); return; }
+  nextTurn();
+}
 function streakChoice(now){
   const p=cur();
   if(now){ giveJoker(p,'norm'); }
@@ -760,7 +801,8 @@ function pickHandicap(i){
   G.comeback=null; sfx('ok'); advance();
 }
 function advance(){
-  G.cur=(G.cur+1)%G.players.length; G.round++; G.phase='pick'; G.mode=null; G.card=null; G.notice='';
+  const base=(G.turnOf!=null)?G.turnOf:G.cur; G.turnOf=null;
+  G.cur=(base+1)%G.players.length; G.round++; G.phase='pick'; G.mode=null; G.card=null; G.notice='';
   saveGame(); render();
 }
 function endGame(){
@@ -807,10 +849,12 @@ function bodyHTML(side){
   const msg=G.msg?'<div class="msg">'+esc(G.msg)+'</div>':'';
   switch(G.phase){
    case 'pick':{
-     if(!activeZone) return msg+'<div class="who" '+pc+'><b>'+esc(p.name)+'</b> choisit son jeu…</div><div class="sub">Manche '+G.round+' · premier à '+G.target+' pts</div>'+(p.gage?'<div class="gage">🎭 Gage pour '+esc(p.name)+' : '+esc(p.gage)+'</div>':'')+handBanner(p);
+     if(!activeZone) return msg+'<div class="who" '+pc+'><b>'+esc(p.name)+'</b> choisit son jeu…</div>'+(G.duel?'<div class="duelb">⚔️ Défi : tout le monde peut répondre</div>':'')+'<div class="sub">Manche '+G.round+' · premier à '+G.target+' pts</div>'+(p.gage?'<div class="gage">🎭 Gage pour '+esc(p.name)+' : '+esc(p.gage)+'</div>':'')+handBanner(p);
      let h=msg+'<div class="who" '+pc+'>À toi, <b>'+esc(p.name)+'</b> !</div>';
      if(p.gage) h+='<div class="gage">🎭 Gage : '+esc(p.gage)+'</div>';
      h+=handBanner(p);
+     h+='<div class="dseg"><button data-act="duel" data-v="0" class="'+(G.duel?'':'on')+'">🎯 Seul</button><button data-act="duel" data-v="1" class="d '+(G.duel?'on':'')+'">⚔️ Défi</button></div>';
+     if(G.duel) h+='<div class="sub">Tous répondent : le gagnant marque, les autres perdent leur série.</div>';
      h+='<div class="grid'+(G.modes.length===1?' one':'')+'">'+G.modes.map(m=>'<button class="mb" data-act="pick" data-m="'+m+'"><span class="ic">'+MODES[m].icon+'</span><span>'+MODES[m].label+'</span></button>').join('')
        +(G.modes.length>1?'<button class="mb" data-act="pick" data-m="rand"><span class="ic">🎲</span><span>Surprise !</span></button>':'')+'</div>';
      h+='<div class="sub">Manche '+G.round+' · premier à '+G.target+' pts</div>';
@@ -819,20 +863,25 @@ function bodyHTML(side){
    case 'play':{
      let h='';
      if(G.notice) h+='<div class="msg">'+esc(G.notice)+'</div>';
-     if(!activeZone||G.layout==='side') h+='<div class="who" '+pc+'><b>'+esc(p.name)+'</b> joue</div>';
+     if(G.rd) h+='<div class="duelb">⚔️ DÉFI lancé par '+esc(p.name)+' · tout le monde peut répondre</div>';
+     else if(!activeZone||G.layout==='side') h+='<div class="who" '+pc+'><b>'+esc(p.name)+'</b> joue</div>';
      h+=clueHTML();
      if(p.gage) h+='<div class="gage">🎭 Gage : '+esc(p.gage)+'</div>';
      h+=handBanner(p);
      h+=timerHTML();
-     if(activeZone){
+     if(activeZone||G.rd){
        if(G.needTap) h+='<button class="btn gold" data-act="playaudio">▶ Lancer l’extrait</button>';
        else if(!G.loading) h+='<button class="btn ghost" data-act="found">✋ J’ai trouvé / J’ai fini</button>';
-       if(p.rerolls>0&&!G.loading) h+='<button class="btn ghost" data-act="reroll">🔄 Changer de carte (joker)</button>';
+       if(activeZone&&p.rerolls>0&&!G.loading) h+='<button class="btn ghost" data-act="reroll">🔄 Changer de carte (joker)</button>';
      }
      return h;
    }
    case 'judge':{
      let h=answerHTML();
+     if(G.rd){
+       h+='<div class="q">⚔️ Qui a trouvé ?</div><div class="dgrid">'+G.players.map((x,i)=>'<button class="btn" style="box-shadow:inset 0 0 0 3px '+x.color+'" data-act="duelwin" data-i="'+i+'">🏆 '+esc(x.name)+'</button>').join('')+'<button class="btn ghost full" data-act="duelwin" data-i="-1">✗ Personne</button></div>';
+       return h;
+     }
      if(judgeZone) h+='<div class="q">'+esc(p.name)+' a-t-il réussi ?</div><div class="row"><button class="btn ko" data-act="judge" data-v="0">✗ Raté</button><button class="btn ok" data-act="judge" data-v="1">✓ Réussi</button></div>';
      else h+='<div class="sub">Les autres décident…</div>';
      return h;
@@ -870,7 +919,7 @@ function bodyHTML(side){
 function render(){
   if(!G){ return; }
   $('#screen-game').classList.toggle('side',G.layout==='side');
-  const p=cur(), dense=(G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls);
+  const p=cur(), dense=((G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls||G.rd||G.duel))||(G.phase==='judge'&&G.rd);
   const bc='body'+(dense?' dense':'');
   const zb=$('#zb'); zb.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('bottom')+'</div>';
   if(G.layout==='face'){ const zt=$('#zt'); zt.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('top')+'</div>'; }
@@ -882,7 +931,7 @@ function openMenu(){
   if(!G) return;
   if(G.phase==='play'&&G.running){ G.timeLeft=Math.max(0,(endAt-Date.now())/1000); stopTimer(); try{ player.pause(); }catch(e){} G.pausedPlay=true; }
   const ov=$('#overlay'); ov.hidden=false;
-  ov.innerHTML='<div class="panel"><h3>⏸ Pause</h3><button class="btn" data-act="closemenu">▶ Reprendre</button><button class="btn ghost" data-act="finish">🏁 Terminer la partie</button><button class="btn ghost" data-act="quit">🚪 Quitter vers le menu</button></div>';
+  ov.innerHTML='<div class="panel"><h3>⏸ Pause</h3><button class="btn" data-act="closemenu">▶ Reprendre</button>'+(fsOK?'<button class="btn ghost" data-act="fs">⛶ Plein écran</button>':'')+'<button class="btn ghost" data-act="finish">🏁 Terminer la partie</button><button class="btn ghost" data-act="quit">🚪 Quitter vers le menu</button></div>';
 }
 function closeMenu(){
   $('#overlay').hidden=true;
@@ -928,25 +977,58 @@ document.addEventListener('click',e=>{
     case 'mycards': openCards(); break;
     case 'closecards': $('#overlay').hidden=true; syncSetup(); break;
     case 'handicap': pickHandicap(Number(b.dataset.i)); break;
-    case 'start': startGame(); break;
-    case 'resume': resumeGame(); break;
+    case 'start': enterFS(); startGame(); break;
+    case 'resume': enterFS(); resumeGame(); break;
     case 'install': doInstall(); break;
     case 'menu': openMenu(); break;
     case 'closemenu': closeMenu(); break;
     case 'finish': $('#overlay').hidden=true; if(G){ G.pausedPlay=false; endGame(); } break;
     case 'quit': if(confirm('Quitter la partie en cours ?')){ $('#overlay').hidden=true; clearGame(); showSetup(); } break;
     case 'quit2': clearGame(); showSetup(); break;
-    case 'again': startGame(); break;
+    case 'again': enterFS(); startGame(); break;
     case 'pick': pickMode(b.dataset.m); break;
     case 'found': endPlay(false); break;
     case 'reroll': rerollCard(); break;
     case 'playaudio': playAudioTap(); break;
     case 'judge': judge(b.dataset.v==='1'); break;
+    case 'duel': if(G&&G.phase==='pick'){ G.duel=b.dataset.v==='1'; render(); } break;
+    case 'duelwin': judgeDuel(Number(b.dataset.i)); break;
+    case 'fs': toggleFS(); break;
     case 'jokernow': streakChoice(true); break;
     case 'jokerwait': streakChoice(false); break;
     case 'jokerok': jokerOk(); break;
   }
 });
+
+/* ---------- Orientation : portrait verrouillé sur téléphone, libre sur grand écran (Fold ouvert) ---------- */
+function applyOrient(){
+  try{
+    const o=screen.orientation; if(!o||!o.lock) return;
+    const small=Math.min(screen.width,screen.height)<500;
+    if(small){ const r=o.lock('portrait'); if(r&&r.catch) r.catch(()=>{}); } else { o.unlock(); }
+  }catch(e){}
+}
+window.addEventListener('resize',applyOrient);
+document.addEventListener('fullscreenchange',applyOrient);
+
+/* ---------- Plein écran ---------- */
+const FSEL=document.documentElement;
+const fsOK=!!(FSEL.requestFullscreen||FSEL.webkitRequestFullscreen);
+const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const fsDisplay=()=>window.matchMedia('(display-mode: fullscreen)').matches;
+function enterFS(){
+  try{ if(!fsOK||isFS()||fsDisplay()) return; const r=(FSEL.requestFullscreen||FSEL.webkitRequestFullscreen).call(FSEL,{navigationUI:'hide'}); if(r&&r.catch) r.catch(()=>{}); }catch(e){}
+}
+function toggleFS(){
+  try{
+    if(isFS()){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+    else enterFS();
+  }catch(e){}
+  setTimeout(syncFS,300);
+}
+function syncFS(){ const b=$('#fsBtn'); if(!b) return; b.hidden=!fsOK||fsDisplay(); b.textContent=isFS()?'⛶ Quitter le plein écran':'⛶ Passer en plein écran'; }
+document.addEventListener('fullscreenchange',syncFS); document.addEventListener('webkitfullscreenchange',syncFS);
+syncFS(); applyOrient();
 
 /* ---------- Installation (PWA) ---------- */
 let deferredPrompt=null;
