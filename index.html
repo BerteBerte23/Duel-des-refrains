@@ -53,6 +53,19 @@ a{color:var(--gold)}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;border:2px solid #ffffff22;background:#ffffff0f;border-radius:12px;padding:10px 4px;font-weight:800;font-size:16px}
 .seg button.on{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:#fff8}
+#seatsSec[hidden]{display:none}
+.seatmap{border:2px solid #ffffff30;border-radius:22px;padding:8px;background:#0000002e}
+.sm-lbl{text-align:center;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);padding:3px 0}
+.sm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 8px;border-radius:14px;border:2px dashed #ffffff40;background:#ffffff0d;color:#fff;font-size:15px;font-weight:800;min-width:0}
+.slot .dot{width:14px;height:14px;border-radius:50%;background:var(--pc);flex:none;box-shadow:0 0 8px var(--pc)}
+.slot .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.slot:not(.empty){border-style:solid;border-color:var(--pc);background:#ffffff18}
+.slot.empty{color:#ffffff66;font-weight:600}
+.slot.sel{box-shadow:0 0 0 3px #fff,0 0 18px var(--pc);transform:scale(1.03)}
+.frow{display:flex;gap:8px;width:100%}
+.frow .btn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 0 0 0 3px var(--pc),0 4px 0 #0006}
+.buzz{font-size:13px;font-weight:700;color:var(--mut);text-align:center}
 .hint{margin:8px 2px 0;color:var(--mut);font-size:13px;line-height:1.35}
 .names{display:flex;flex-direction:column;gap:8px}
 .nmrow{display:flex;align-items:center;gap:10px;background:#ffffff0f;border:2px solid #ffffff1a;border-radius:12px;padding:6px 10px}
@@ -240,6 +253,16 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
     <div class="sec">
       <h2>Prénoms (facultatif)</h2>
       <div class="names" id="names"></div>
+    </div>
+
+    <div class="sec" id="seatsSec" hidden>
+      <h2>Places autour du téléphone</h2>
+      <div class="seatmap">
+        <div class="sm-lbl">▲ Côté en face</div>
+        <div class="sm-grid" id="seatGrid"></div>
+        <div class="sm-lbl">▼ Ce côté-ci</div>
+      </div>
+      <p class="hint" id="seatHint"></p>
     </div>
 
     <div class="sec">
@@ -493,8 +516,23 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clea
    ===================================================================== */
 const CFG_KEY='dr_cfg_v1', GAME_KEY='dr_game_v1';
 const allGenresOn=()=>Object.keys(GENRES).reduce((o,g)=>(o[g]=true,o),{});
-let cfg={n:2,layout:'face',names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,diff:'mid',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
+let cfg={n:2,layout:'face',seats:['B0','T0'],names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,diff:'mid',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
 try{ const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(s){ cfg=Object.assign(cfg,s); cfg.modes=Object.assign({blind:true,paroles:true,star:true},s.modes||{}); cfg.genres=Object.assign(allGenresOn(),s.genres||{}); cfg.custom=Object.assign({songs:'',artists:'',words:''},s.custom||{}); } }catch(e){}
+/* Places : B = bas, T = haut du téléphone (vu depuis le bas) ; 0 = gauche, 1 = droite */
+const SLOTS=['T0','T1','B0','B1'];
+function defSeats(n){ return ['B0','T0','B1','T1'].slice(0,Math.max(2,Math.min(4,n))); }
+function validSeats(a,n){ return Array.isArray(a)&&a.length===n&&a.every(x=>SLOTS.indexOf(x)>=0)&&new Set(a).size===n&&a.some(x=>x[0]==='B')&&a.some(x=>x[0]==='T'); }
+function fitSeats(a,n){
+  if(n<3) return defSeats(n);
+  if(validSeats(a,n)) return a.slice();
+  if(Array.isArray(a)&&a.length<n&&a.every(x=>SLOTS.indexOf(x)>=0)&&new Set(a).size===a.length){
+    const r=a.slice(); ['B1','T1','B0','T0'].forEach(x=>{ if(r.length<n&&r.indexOf(x)<0) r.push(x); });
+    if(validSeats(r,n)) return r;
+  }
+  if(Array.isArray(a)&&a.length>n){ const r=a.slice(0,n); if(validSeats(r,n)) return r; }
+  return defSeats(n);
+}
+let seatSel=null;
 function saveCfg(){ try{ localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); }catch(e){} }
 function enabledModes(){ return Object.keys(MODES).filter(m=>cfg.modes[m]); }
 function parseLines(t){ return String(t||'').split('\n').map(x=>x.trim()).filter(Boolean); }
@@ -505,6 +543,16 @@ function songPool(){ return SONGS.filter(x=>cfg.genres[x[2]]); }
 function artistPool(){ return ARTISTS.filter(a=>cfg.genres[a[1]]).map(a=>a[0]).concat(parseLines(cfg.custom.artists)); }
 function customWords(){ return parseLines(cfg.custom.words); }
 
+function renderSeats(){
+  const sec=$('#seatsSec'), on=cfg.n>=3&&cfg.layout==='face';
+  sec.hidden=!on; if(!on) return;
+  $('#seatGrid').innerHTML=SLOTS.map(sl=>{
+    const i=cfg.seats.indexOf(sl), nm=i>=0?((cfg.names[i]||'').trim()||('Joueur '+(i+1))):'';
+    return '<button class="slot'+(i<0?' empty':'')+(seatSel===sl?' sel':'')+'" data-act="slot" data-s="'+sl+'"'+(i>=0?' style="--pc:'+COLORS[i]+'"':'')+'>'
+      +(i>=0?'<span class="dot"></span><span class="nm">'+esc(nm)+'</span>':'<span class="nm">place libre</span>')+'</button>';
+  }).join('');
+  $('#seatHint').textContent=seatSel?'Touche la place où le mettre (sur un autre joueur : ils échangent).':'Touche un joueur, puis la place où il s’assoit. Le texte sera tourné vers chaque côté.';
+}
 function syncSetup(){
   $$('#screen-setup .seg button').forEach(b=>{ b.classList.toggle('on', String(cfg[b.dataset.key])===b.dataset.v); });
   $$('#screen-setup [data-act="mode"]').forEach(b=>b.classList.toggle('on',!!cfg.modes[b.dataset.m]));
@@ -515,7 +563,8 @@ function syncSetup(){
     3:'Joueurs 1 et 3 d’un côté, joueur 2 en face. L’écran se retourne vers celui qui joue.',
     4:'Joueurs 1 et 3 d’un côté, joueurs 2 et 4 en face. L’écran se retourne vers celui qui joue.'
   };
-  $('#layoutHint').textContent = cfg.layout==='face' ? hints[cfg.n] : 'Tout le monde du même côté : l’écran reste toujours dans le même sens.';
+  $('#layoutHint').textContent = cfg.layout==='face' ? (cfg.n>=3?'Choisis les places ci-dessous : l’écran se retourne vers le côté de celui qui joue.':hints[cfg.n]) : 'Tout le monde du même côté : l’écran reste toujours dans le même sens.';
+  cfg.seats=fitSeats(cfg.seats,cfg.n); if(seatSel&&cfg.seats.indexOf(seatSel)<0) seatSel=null;
   const box=$('#names');
   if(box.childElementCount!==cfg.n){
     box.innerHTML='';
@@ -523,10 +572,11 @@ function syncSetup(){
       const row=document.createElement('label'); row.className='nmrow'; row.style.setProperty('--pc',COLORS[i]);
       row.innerHTML='<span class="dot"></span><input maxlength="14" autocomplete="off" placeholder="Joueur '+(i+1)+'">';
       const inp=row.querySelector('input'); inp.value=cfg.names[i]||'';
-      inp.addEventListener('input',()=>{ cfg.names[i]=inp.value; saveCfg(); });
+      inp.addEventListener('input',()=>{ cfg.names[i]=inp.value; saveCfg(); renderSeats(); });
       box.appendChild(row);
     }
   }
+  renderSeats();
   $('#genres').innerHTML=Object.keys(GENRES).map(g=>'<button class="gen'+(cfg.genres[g]?' on':'')+'" data-act="genre" data-g="'+g+'">'+GENRES[g][0]+' '+GENRES[g][1]+'</button>').join('');
   const nS=songPool().length, nC=customSongs().length;
   $('#genreHint').textContent=nS+' chansons dans les styles cochés'+(nC?' · '+nC+' à vous (elles sortent plus souvent)':'')+'.';
@@ -574,7 +624,7 @@ let cutH=null;
 function armCut(){ clearTimeout(cutH); if(cfg.diff==='hard') cutH=setTimeout(()=>{ try{ player.pause(); }catch(e){} },6000); }
 function stopAudio(){ clearTimeout(cutH); try{ player.pause(); }catch(e){} }
 
-const seat=i=>G.layout==='face'?(i%2===0?'bottom':'top'):'bottom';
+const seat=i=>G.layout==='face'?((G.seats&&G.seats[i]?G.seats[i]:defSeats(G.players.length)[i])[0]==='B'?'bottom':'top'):'bottom';
 const cur=()=>G.players[G.cur];
 const fmt=n=>{ const f=Math.floor(n); return n%1?(f?f+'½':'½'):String(f); };
 
@@ -590,7 +640,7 @@ function startGame(){
   bags={};
   G={
     players:Array.from({length:cfg.n},(_,i)=>({name:(cfg.names[i]||'').trim()||('Joueur '+(i+1)),color:COLORS[i],score:0,streak:0,run:0,hand:null,goldAt:null,mult:1,bonus:0,malus:0,rerolls:0,gage:null})),
-    layout:cfg.layout, target:cfg.target, baseDur:cfg.duration, modes:modes, songs:songs, favSongs:fav, artists:artistPool(), customWords:customWords(), comeback:null, pendingComeback:false,
+    layout:cfg.layout, seats:fitSeats(cfg.seats,cfg.n), target:cfg.target, baseDur:cfg.duration, modes:modes, songs:songs, favSongs:fav, artists:artistPool(), customWords:customWords(), comeback:null, pendingComeback:false,
     cur:rnd(cfg.n), turnOf:null, duel:false, rd:false, phase:'pick', round:1, msg:'', mode:null, card:null, loading:false, needTap:false, notice:'',
     total:cfg.duration, timeLeft:cfg.duration, running:false, joker:null, tok:0
   };
@@ -613,7 +663,8 @@ function resumeGame(){
   ensureAC(); unlockAudio(); bags={}; G=s; G.tok=0;
   if(!G.songs){ G.songs=songPool(); G.favSongs=customSongs(); G.artists=artistPool(); G.customWords=customWords(); }
   G.players.forEach(p=>{ if(p.run===undefined) p.run=p.streak||0; if(p.hand===undefined) p.hand=null; });
-  G.turnOf=null; G.rd=false; if(G.duel===undefined) G.duel=false;
+  G.turnOf=null; G.rd=false; G.buzz=null; if(G.duel===undefined) G.duel=false;
+  if(!validSeats(G.seats,G.players.length)) G.seats=fitSeats(null,G.players.length);
   showGame(); lockScreen(); render();
 }
 
@@ -635,7 +686,7 @@ function pickMode(m){
   if(G.phase!=='pick') return;
   if(m==='rand') m=pick(G.modes);
   const p=cur();
-  G.mode=m; G.phase='play'; G.card=null; G.notice=''; G.needTap=false; G.msg=''; G.rd=!!G.duel;
+  G.mode=m; G.phase='play'; G.card=null; G.notice=''; G.needTap=false; G.msg=''; G.rd=!!G.duel; G.buzz=null;
   let dur=p.malus||G.baseDur; if(p.hand&&p.hand.time) dur=Math.min(dur,p.hand.time); if(p.bonus) dur+=p.bonus; p.malus=0; p.bonus=0;
   G.total=dur; G.timeLeft=dur; G.running=false;
   if(m==='blind'){ G.loading=true; unlockAudio(); render(); loadBlind(); }
@@ -910,6 +961,14 @@ function answerHTML(){
 function handBanner(p){
   return p.hand?'<div class="gage">⚠️ Handicap ('+p.hand.left+' tour'+(p.hand.left>1?'s':'')+' restant'+(p.hand.left>1?'s':'')+') : '+esc(p.hand.text)+'</div>':'';
 }
+/* Un bouton par joueur assis de ce côté, dans l'ordre où il est assis (vu depuis ce côté) */
+function foundRow(side){
+  const ids=G.players.map((_,i)=>i).filter(i=>seat(i)===side);
+  const xs=i=>Number((G.seats[i]||'B0')[1]);
+  ids.sort((a,b)=>side==='top'?xs(b)-xs(a):xs(a)-xs(b));
+  if(ids.length===1) return '<button class="btn ghost" data-act="found" data-i="'+ids[0]+'">✋ J’ai trouvé / J’ai fini</button>';
+  return '<div class="frow">'+ids.map(i=>'<button class="btn" style="--pc:'+G.players[i].color+'" data-act="found" data-i="'+i+'">✋ '+esc(G.players[i].name)+'</button>').join('')+'</div>';
+}
 function bodyHTML(side){
   const p=cur(), activeZone=(seat(G.cur)===side), judgeZone=(G.layout==='side'||!activeZone);
   const pc='style="--pc:'+p.color+'"';
@@ -938,13 +997,17 @@ function bodyHTML(side){
      h+=timerHTML();
      if(activeZone||G.rd){
        if(G.needTap) h+='<button class="btn gold" data-act="playaudio">▶ Lancer l’extrait</button>';
-       else if(!G.loading) h+='<button class="btn ghost" data-act="found">✋ J’ai trouvé / J’ai fini</button>';
+       else if(!G.loading){
+         if(G.rd&&G.layout==='face'&&G.players.length>2) h+=foundRow(side);
+         else h+='<button class="btn ghost" data-act="found">✋ J’ai trouvé / J’ai fini</button>';
+       }
        if(activeZone&&p.rerolls>0&&!G.loading) h+='<button class="btn ghost" data-act="reroll">🔄 Changer de carte (joker)</button>';
      }
      return h;
    }
    case 'judge':{
      let h=answerHTML();
+     if(G.rd&&G.buzz!=null&&G.players[G.buzz]) h+='<div class="buzz">⚡ <b style="color:'+G.players[G.buzz].color+'">'+esc(G.players[G.buzz].name)+'</b> a fini en premier</div>';
      const blindCard=!!(G.card&&G.card.type==='blind');
      if(G.rd&&blindCard){
        const dp=G.dp||[];
@@ -1068,7 +1131,12 @@ document.addEventListener('click',e=>{
     case 'quit2': clearGame(); showSetup(); break;
     case 'again': enterFS(); startGame(); break;
     case 'pick': pickMode(b.dataset.m); break;
-    case 'found': endPlay(false); break;
+    case 'found': if(G&&G.phase==='play'&&b.dataset.i!==undefined) G.buzz=Number(b.dataset.i); endPlay(false); break;
+    case 'slot':{ const s=b.dataset.s, i=cfg.seats.indexOf(s);
+      if(seatSel===null){ if(i>=0) seatSel=s; }
+      else if(seatSel===s) seatSel=null;
+      else { const a=cfg.seats.indexOf(seatSel); if(i>=0) cfg.seats[i]=seatSel; cfg.seats[a]=s; seatSel=null; saveCfg(); }
+      renderSeats(); break; }
     case 'reroll': rerollCard(); break;
     case 'playaudio': playAudioTap(); break;
     case 'judge': judge(b.dataset.v==='1'); break;
