@@ -214,6 +214,25 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
   .zone-inner{padding:8px 12px}
 }
 
+/* ---------- Grand écran à 3-4 joueurs : une zone par joueur ---------- */
+.multi .zone-inner{flex-direction:row;gap:0;padding:0}
+.multi .zone.bottom .zone-inner,.multi .zone.top .zone-inner{padding:0}
+.cell{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px;position:relative;overflow:hidden}
+.zone.bottom .cell{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.zone.top .cell{padding-bottom:calc(env(safe-area-inset-top) + 10px)}
+.cell+.cell{border-left:2px solid #ffffff22}
+.cell.act{box-shadow:inset 0 0 0 3px var(--pc),inset 0 0 26px #0000;background:linear-gradient(180deg,#ffffff0a,#ffffff00)}
+.multi .cell .chips{padding:0}
+.multi .cell .body{max-width:none}
+.multi .cell .card .big{font-size:clamp(20px,3.4dvh,30px)}
+.multi .cell .btn{font-size:17px;padding:11px 10px}
+.multi .cell .dense .btn,.multi .cell .dgrid .btn{font-size:15px;padding:9px 6px}
+.multi .cell .q{font-size:17px}
+.dopts.big{flex:none;width:100%}
+.dopts.big button{flex:1 1 0;min-width:0;padding:12px 2px;font-size:18px}
+.multi #menuBtn{z-index:7}
+@media (max-width:760px){ .multi .cell .chip .nm{max-width:90px} .multi .cell .card{padding:10px} }
+
 /* ---------- Pause ---------- */
 #overlay{position:fixed;inset:0;z-index:50;background:#0009;display:grid;place-items:center;padding:20px}
 #overlay .panel{width:100%;max-width:360px;background:#2d1059;border:2px solid #ffffff44;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -551,7 +570,8 @@ function renderSeats(){
     return '<button class="slot'+(i<0?' empty':'')+(seatSel===sl?' sel':'')+'" data-act="slot" data-s="'+sl+'"'+(i>=0?' style="--pc:'+COLORS[i]+'"':'')+'>'
       +(i>=0?'<span class="dot"></span><span class="nm">'+esc(nm)+'</span>':'<span class="nm">place libre</span>')+'</button>';
   }).join('');
-  $('#seatHint').textContent=seatSel?'Touche la place où le mettre (sur un autre joueur : ils échangent).':'Touche un joueur, puis la place où il s’assoit. Le texte sera tourné vers chaque côté.';
+  const big=Math.min(window.innerWidth,window.innerHeight)>=600;
+  $('#seatHint').textContent=(big&&!seatSel?'Sur grand écran, l’écran est découpé : une zone par joueur, tournée vers sa place. ':'')+(seatSel?'Touche la place où le mettre (sur un autre joueur : ils échangent).':'Touche un joueur, puis la place où il s’assoit. Le texte sera tourné vers chaque côté.');
 }
 function syncSetup(){
   $$('#screen-setup .seg button').forEach(b=>{ b.classList.toggle('on', String(cfg[b.dataset.key])===b.dataset.v); });
@@ -790,7 +810,7 @@ function updateTimerUI(){
 function endPlay(timeout){
   if(!G||G.phase!=='play') return;
   stopTimer(); stopAudio(); G.tok++;
-  G.phase='judge'; G.running=false; G.dp=G.players.map(()=>0);
+  G.phase='judge'; G.running=false; G.dp=G.players.map(()=>0); G.dps=G.players.map(()=>false);
   if(timeout) sfx('buzz');
   render();
 }
@@ -930,8 +950,13 @@ function endGame(){
 /* =====================================================================
    AFFICHAGE
    ===================================================================== */
-function chipsHTML(){
-  return '<div class="chips">'+G.players.map((p,i)=>
+function multi(){ return !!G&&G.layout==='face'&&G.players.length>=3&&Math.min(window.innerWidth,window.innerHeight)>=600; }
+function bandIds(side){
+  const ids=G.players.map((_,i)=>i).filter(i=>seat(i)===side), xs=i=>Number(((G.seats&&G.seats[i])||'B0')[1]);
+  return ids.sort((a,b)=>side==='top'?xs(b)-xs(a):xs(a)-xs(b));
+}
+function chipsHTML(only){
+  return '<div class="chips">'+G.players.map((p,i)=>only&&only.indexOf(i)<0?'':
     '<div class="chip'+(i===G.cur&&G.phase!=='end'?' act':'')+'" style="--pc:'+p.color+'"><span class="dot"></span><span class="nm">'+esc(p.name)+'</span><b class="sc">'+fmt(p.score)+'</b>'
     +(p.streak>=2?'<span class="fl">🔥'+p.streak+'</span>':'')+(p.goldAt?'<span class="fl">⭐</span>':'')+(p.mult>1?'<span class="fl">×'+p.mult+'</span>':'')+(p.rerolls?'<span class="fl">🔄</span>':'')+(p.hand?'<span class="fl">🎭'+p.hand.left+'</span>':'')
     +'</div>').join('')+'</div>';
@@ -969,8 +994,9 @@ function foundRow(side){
   if(ids.length===1) return '<button class="btn ghost" data-act="found" data-i="'+ids[0]+'">✋ J’ai trouvé / J’ai fini</button>';
   return '<div class="frow">'+ids.map(i=>'<button class="btn" style="--pc:'+G.players[i].color+'" data-act="found" data-i="'+i+'">✋ '+esc(G.players[i].name)+'</button>').join('')+'</div>';
 }
-function bodyHTML(side){
-  const p=cur(), activeZone=(seat(G.cur)===side), judgeZone=(G.layout==='side'||!activeZone);
+function bodyHTML(side,viewer){
+  const mv=viewer!==undefined;
+  const p=cur(), activeZone=mv?(viewer===G.cur):(seat(G.cur)===side), judgeZone=(G.layout==='side'||!activeZone);
   const pc='style="--pc:'+p.color+'"';
   const msg=G.msg?'<div class="msg">'+esc(G.msg)+'</div>':'';
   switch(G.phase){
@@ -998,7 +1024,8 @@ function bodyHTML(side){
      if(activeZone||G.rd){
        if(G.needTap) h+='<button class="btn gold" data-act="playaudio">▶ Lancer l’extrait</button>';
        else if(!G.loading){
-         if(G.rd&&G.layout==='face'&&G.players.length>2) h+=foundRow(side);
+         if(mv) h+='<button class="btn'+(G.rd?'':' ghost')+'" style="--pc:'+G.players[viewer].color+'" data-act="found" data-i="'+viewer+'">✋ '+(G.rd?esc(G.players[viewer].name)+' : ':'')+'J’ai trouvé / fini</button>';
+         else if(G.rd&&G.layout==='face'&&G.players.length>2) h+=foundRow(side);
          else h+='<button class="btn ghost" data-act="found">✋ J’ai trouvé / J’ai fini</button>';
        }
        if(activeZone&&p.rerolls>0&&!G.loading) h+='<button class="btn ghost" data-act="reroll">🔄 Changer de carte (joker)</button>';
@@ -1009,6 +1036,13 @@ function bodyHTML(side){
      let h=answerHTML();
      if(G.rd&&G.buzz!=null&&G.players[G.buzz]) h+='<div class="buzz">⚡ <b style="color:'+G.players[G.buzz].color+'">'+esc(G.players[G.buzz].name)+'</b> a fini en premier</div>';
      const blindCard=!!(G.card&&G.card.type==='blind');
+     if(G.rd&&blindCard&&mv){
+       const dp=G.dp||[], k=(G.dps||[]).filter(Boolean).length, vp=G.players[viewer];
+       h+='<div class="q" style="font-size:16px">⚔️ À toi, <b style="color:'+vp.color+'">'+esc(vp.name)+'</b> : qu’as-tu trouvé ?</div><div class="dopts big">'
+         +[['✗',0,'x'],['🎵½',1,''],['🎤½',2,''],['✓',3,'f']].map(o=>'<button class="'+o[2]+((dp[viewer]||0)===o[1]?' on':'')+'" data-act="dpick" data-i="'+viewer+'" data-v="'+o[1]+'">'+o[0]+'</button>').join('')
+         +'</div><div class="sub" style="display:block;font-size:12px">🎵 titre ½ · 🎤 artiste ½ · ✓ les deux = 1 point</div><button class="btn ok" data-act="dsub">Valider ('+k+'/'+G.players.length+')</button>';
+       return h;
+     }
      if(G.rd&&blindCard){
        const dp=G.dp||[];
        const many=G.players.length>2;
@@ -1045,7 +1079,7 @@ function bodyHTML(side){
    }
    case 'comeback':{
      const cb=G.comeback, A=G.players[cb.a], B=G.players[cb.b];
-     if(G.layout==='face'&&seat(cb.b)!==side) return '<div class="joker-ic">🆘</div><div class="who"><b style="color:'+B.color+'">'+esc(B.name)+'</b> prépare un handicap pour <b style="color:'+A.color+'">'+esc(A.name)+'</b>…</div><div class="sub">'+esc(A.name)+' a gagné 7 manches d’affilée</div>';
+     if(G.layout==='face'&&(mv?viewer!==cb.b:seat(cb.b)!==side)) return '<div class="joker-ic">🆘</div><div class="who"><b style="color:'+B.color+'">'+esc(B.name)+'</b> prépare un handicap pour <b style="color:'+A.color+'">'+esc(A.name)+'</b>…</div><div class="sub">'+esc(A.name)+' a gagné 7 manches d’affilée</div>';
      return '<div class="joker-ic">🆘</div><div class="who">Coup de pouce, <b style="color:'+B.color+'">'+esc(B.name)+'</b> !</div><div class="sub"><b>'+esc(A.name)+'</b> a gagné 7 manches d’affilée. Choisis son handicap pour 3 tours :</div>'
        +'<div class="grid one">'+cb.options.map((o,i)=>'<button class="btn ghost" data-act="handicap" data-i="'+i+'">'+esc(o.text)+'</button>').join('')+'</div>';
    }
@@ -1065,8 +1099,15 @@ function render(){
   $('#screen-game').classList.toggle('side',G.layout==='side');
   const p=cur(), dense=((G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls||G.rd||G.duel))||(G.phase==='judge'&&(G.rd||(G.card&&G.card.type==='blind')));
   const bc='body'+(dense?' dense':'');
-  const zb=$('#zb'); zb.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('bottom')+'</div>';
-  if(G.layout==='face'){ const zt=$('#zt'); zt.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('top')+'</div>'; }
+  const mu=multi(); $('#screen-game').classList.toggle('multi',mu);
+  if(mu){
+    [['bottom','#zb'],['top','#zt']].forEach(z=>{
+      $(z[1]).innerHTML=bandIds(z[0]).map(i=>'<div class="cell'+(i===G.cur&&G.phase!=='end'?' act':'')+'" style="--pc:'+G.players[i].color+'">'+chipsHTML([i])+'<div class="'+bc+'">'+bodyHTML(z[0],i)+'</div></div>').join('');
+    });
+  } else {
+    const zb=$('#zb'); zb.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('bottom')+'</div>';
+    if(G.layout==='face'){ const zt=$('#zt'); zt.innerHTML=chipsHTML()+'<div class="'+bc+'">'+bodyHTML('top')+'</div>'; }
+  }
   updateTimerUI();
 }
 
@@ -1142,7 +1183,7 @@ document.addEventListener('click',e=>{
     case 'judge': judge(b.dataset.v==='1'); break;
     case 'duel': if(G&&G.phase==='pick'){ G.duel=b.dataset.v==='1'; render(); } break;
     case 'judgehalf': judgeHalf(b.dataset.k); break;
-    case 'dpick': if(G&&G.phase==='judge'&&G.dp){ G.dp[Number(b.dataset.i)]=Number(b.dataset.v); render(); } break;
+    case 'dpick': if(G&&G.phase==='judge'&&G.dp){ const di=Number(b.dataset.i); G.dp[di]=Number(b.dataset.v); (G.dps=G.dps||[])[di]=true; render(); } break;
     case 'dsub': judgeDuelBlind(); break;
     case 'duelwin': judgeDuel(Number(b.dataset.i)); break;
     case 'fs': toggleFS(); break;
@@ -1161,6 +1202,7 @@ function applyOrient(){
   }catch(e){}
 }
 window.addEventListener('resize',applyOrient);
+window.addEventListener('resize',()=>{ if(G&&!$('#screen-game').classList.contains('hidden')) render(); renderSeats(); });
 document.addEventListener('fullscreenchange',applyOrient);
 
 /* ---------- Plein écran ---------- */
