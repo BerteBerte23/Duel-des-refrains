@@ -321,6 +321,16 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
     </div>
 
     <div class="sec">
+      <h2>Instrumental (N’oubliez pas les paroles)</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="instru" data-v="auto">▶ Auto</button>
+        <button data-act="cfg" data-key="instru" data-v="btn">🎹 Bouton</button>
+        <button data-act="cfg" data-key="instru" data-v="off">🚫 Non</button>
+      </div>
+      <p class="foot" id="instruHint" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="sec">
       <h2>Victoire à</h2>
       <div class="seg">
         <button data-act="cfg" data-key="target" data-v="5">5 pts</button>
@@ -535,7 +545,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clea
    ===================================================================== */
 const CFG_KEY='dr_cfg_v1', GAME_KEY='dr_game_v1';
 const allGenresOn=()=>Object.keys(GENRES).reduce((o,g)=>(o[g]=true,o),{});
-let cfg={n:2,layout:'face',seats:['B0','T0'],names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,diff:'mid',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
+let cfg={n:2,layout:'face',seats:['B0','T0'],names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,diff:'mid',instru:'auto',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
 try{ const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(s){ cfg=Object.assign(cfg,s); cfg.modes=Object.assign({blind:true,paroles:true,star:true},s.modes||{}); cfg.genres=Object.assign(allGenresOn(),s.genres||{}); cfg.custom=Object.assign({songs:'',artists:'',words:''},s.custom||{}); } }catch(e){}
 /* Places : B = bas, T = haut du téléphone (vu depuis le bas) ; 0 = gauche, 1 = droite */
 const SLOTS=['T0','T1','B0','B1'];
@@ -577,6 +587,7 @@ function syncSetup(){
   $$('#screen-setup .seg button').forEach(b=>{ b.classList.toggle('on', String(cfg[b.dataset.key])===b.dataset.v); });
   $$('#screen-setup [data-act="mode"]').forEach(b=>b.classList.toggle('on',!!cfg.modes[b.dataset.m]));
   $('#soundTog').classList.toggle('on',cfg.sound);
+  $('#instruHint').textContent={auto:'L’instrumental (version karaoké ou instrumentale trouvée sur iTunes) se lance tout seul avec la manche.',btn:'Un bouton « Instrumental » permet de le lancer quand on veut.',off:'Pas d’instrumental.'}[cfg.instru||'auto'];
   $('#diffHint').textContent={easy:'Extrait pris au début du morceau, avec un indice sur le style.',mid:'Extrait pris au hasard dans le morceau.',hard:'Extrait au hasard, 6 secondes seulement, puis silence.'}[cfg.diff||'mid'];
   const hints={
     2:'Téléphone posé à plat entre vous : un joueur de chaque côté. L’écran se retourne tout seul vers celui qui joue.',
@@ -643,6 +654,42 @@ function unlockAudio(){ try{ player.src=SILENT; const p=player.play(); p&&p.catc
 let cutH=null;
 function armCut(){ clearTimeout(cutH); if(cfg.diff==='hard') cutH=setTimeout(()=>{ try{ player.pause(); }catch(e){} },6000); }
 function stopAudio(){ clearTimeout(cutH); try{ player.pause(); }catch(e){} }
+/* ---------- Instrumental (N'oubliez pas les paroles) ---------- */
+async function findInstru(title,artist){
+  const nt=norm(title).slice(0,8), re=/instrumental|karaok|playback|backing|sans voix|sans chant/i;
+  for(const term of [title+' '+artist+' instrumental', title+' karaoké']){
+    let d; try{ d=await itunes(term); }catch(e){ continue; }
+    const c=(d.results||[]).filter(x=>x.previewUrl&&re.test((x.trackName||'')+' '+(x.collectionName||'')+' '+(x.artistName||''))&&norm(x.trackName||'').includes(nt));
+    c.sort((a,b)=>(/instrumental/i.test(b.trackName)?1:0)-(/instrumental/i.test(a.trackName)?1:0));
+    if(c[0]) return c[0].previewUrl;
+  }
+  return null;
+}
+async function loadInstru(){
+  const c=G&&G.card; if(!c||c.type!=='paroles'||G.phase!=='play'||G.instruState==='loading') return;
+  const token=G.tok; G.instruState='loading'; render();
+  let url=null; try{ url=await findInstru(c.title,c.artist); }catch(e){}
+  if(!G||token!==G.tok||G.phase!=='play') return;
+  if(!url){ G.instruState='none'; render(); return; }
+  G.instruUrl=url; player.src=url; try{ player.load(); }catch(e){}
+  try{ await player.play(); if(!G||token!==G.tok||G.phase!=='play'){ stopAudio(); return; } G.instruState='on'; }
+  catch(e){ G.instruState='paused'; }
+  render();
+}
+function toggleInstru(){
+  if(!G||G.phase!=='play'||!G.card||G.card.type!=='paroles') return;
+  const st=G.instruState||'idle';
+  if(st==='loading'||st==='none') return;
+  if(st==='on'){ try{ player.pause(); }catch(e){} G.instruState='paused'; render(); return; }
+  if(G.instruUrl){ player.play().then(()=>{ if(G){ G.instruState='on'; render(); } }).catch(()=>toast('Impossible de lancer le son')); }
+  else loadInstru();
+}
+function instruBtn(){
+  if(cfg.instru==='off'||!G.card||G.card.type!=='paroles') return '';
+  const st=G.instruState||'idle';
+  const t={idle:'🎹 Instrumental',loading:'🎹 Recherche de l’instrumental…',none:'🎹 Pas d’instrumental trouvé pour ce titre',on:'⏹ Couper l’instrumental',paused:'🎹 Relancer l’instrumental'}[st];
+  return '<button class="btn ghost" data-act="instru"'+((st==='loading'||st==='none')?' disabled style="opacity:.6"':'')+'>'+t+'</button>';
+}
 
 const seat=i=>G.layout==='face'?((G.seats&&G.seats[i]?G.seats[i]:defSeats(G.players.length)[i])[0]==='B'?'bottom':'top'):'bottom';
 const cur=()=>G.players[G.cur];
@@ -708,16 +755,18 @@ function pickMode(m){
   const p=cur();
   G.mode=m; G.phase='play'; G.card=null; G.notice=''; G.needTap=false; G.msg=''; G.rd=!!G.duel; G.buzz=null;
   let dur=p.malus||G.baseDur; if(p.hand&&p.hand.time) dur=Math.min(dur,p.hand.time); if(p.bonus) dur+=p.bonus; p.malus=0; p.bonus=0;
-  G.total=dur; G.timeLeft=dur; G.running=false;
+  G.total=dur; G.timeLeft=dur; G.running=false; G.instruState='idle'; G.instruUrl=null;
+  if(m==='paroles'&&cfg.instru==='auto') unlockAudio();
   if(m==='blind'){ G.loading=true; unlockAudio(); render(); loadBlind(); }
-  else { G.loading=false; G.card=makeCard(m); render(); sfx('start'); startTimer(); }
+  else { G.loading=false; G.card=makeCard(m); render(); sfx('start'); startTimer(); if(m==='paroles'&&cfg.instru==='auto') loadInstru(); }
 }
 function rerollCard(){
   const p=cur(); if(G.phase!=='play'||G.loading||p.rerolls<1) return;
   p.rerolls--; stopTimer(); stopAudio();
-  G.timeLeft=G.total; G.needTap=false; G.notice='';
+  G.timeLeft=G.total; G.needTap=false; G.notice=''; G.instruState='idle'; G.instruUrl=null; G.tok++;
+  if(G.mode==='paroles'&&cfg.instru==='auto') unlockAudio();
   if(G.mode==='blind'){ G.loading=true; G.card=null; unlockAudio(); render(); loadBlind(); }
-  else { G.card=makeCard(G.mode); render(); sfx('start'); startTimer(); }
+  else { G.card=makeCard(G.mode); render(); sfx('start'); startTimer(); if(G.mode==='paroles'&&cfg.instru==='auto') loadInstru(); }
 }
 
 /* ---------- Blind test : extraits iTunes (30 s) ---------- */
@@ -1028,6 +1077,7 @@ function bodyHTML(side,viewer){
          else if(G.rd&&G.layout==='face'&&G.players.length>2) h+=foundRow(side);
          else h+='<button class="btn ghost" data-act="found">✋ J’ai trouvé / J’ai fini</button>';
        }
+       if(G.card&&G.card.type==='paroles') h+=instruBtn();
        if(activeZone&&p.rerolls>0&&!G.loading) h+='<button class="btn ghost" data-act="reroll">🔄 Changer de carte (joker)</button>';
      }
      return h;
@@ -1155,7 +1205,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act;
   ensureAC();
   switch(a){
-    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout'||k==='diff')?v:Number(v); saveCfg(); syncSetup(); break; }
+    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout'||k==='diff'||k==='instru')?v:Number(v); saveCfg(); syncSetup(); break; }
     case 'mode':{ const m=b.dataset.m; if(cfg.modes[m]&&enabledModes().length===1){ toast('Garde au moins un jeu'); break; } cfg.modes[m]=!cfg.modes[m]; saveCfg(); syncSetup(); break; }
     case 'sound':{ cfg.sound=!cfg.sound; saveCfg(); syncSetup(); if(cfg.sound) sfx('ok'); break; }
     case 'genre':{ const g=b.dataset.g; cfg.genres[g]=!cfg.genres[g]; saveCfg(); syncSetup(); break; }
@@ -1172,6 +1222,7 @@ document.addEventListener('click',e=>{
     case 'quit2': clearGame(); showSetup(); break;
     case 'again': enterFS(); startGame(); break;
     case 'pick': pickMode(b.dataset.m); break;
+    case 'instru': toggleInstru(); break;
     case 'found': if(G&&G.phase==='play'&&b.dataset.i!==undefined) G.buzz=Number(b.dataset.i); endPlay(false); break;
     case 'slot':{ const s=b.dataset.s, i=cfg.seats.indexOf(s);
       if(seatSel===null){ if(i>=0) seatSel=s; }
