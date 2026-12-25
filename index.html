@@ -328,6 +328,7 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
         <button data-act="cfg" data-key="instru" data-v="off">🚫 Non</button>
       </div>
       <p class="foot" id="instruHint" style="margin:8px 0 0"></p>
+      <p class="foot" id="noInstruLine" hidden style="margin:6px 0 0"><span id="noInstruTxt"></span> <button type="button" class="btn ghost" style="display:inline-block;width:auto;padding:5px 12px;font-size:13px;margin-left:6px" data-act="resetinstru">Réinitialiser</button></p>
     </div>
 
     <div class="sec">
@@ -588,6 +589,7 @@ function syncSetup(){
   $$('#screen-setup [data-act="mode"]').forEach(b=>b.classList.toggle('on',!!cfg.modes[b.dataset.m]));
   $('#soundTog').classList.toggle('on',cfg.sound);
   $('#instruHint').textContent={auto:'L’instrumental (version karaoké ou instrumentale trouvée sur iTunes) se lance tout seul avec la manche.',btn:'Un bouton « Instrumental » permet de le lancer quand on veut.',off:'Pas d’instrumental.'}[cfg.instru||'auto'];
+  { const n=noInstru.size, el=$('#noInstruLine'); el.hidden=!(n>0&&cfg.instru!=='off'); $('#noInstruTxt').textContent=n+' chanson'+(n>1?'s':'')+' écartée'+(n>1?'s':'')+' en « N’oubliez pas les paroles » faute d’instrumental (elles restent en blind test).'; }
   $('#diffHint').textContent={easy:'Extrait pris au début du morceau, avec un indice sur le style.',mid:'Extrait pris au hasard dans le morceau.',hard:'Extrait au hasard, 6 secondes seulement, puis silence.'}[cfg.diff||'mid'];
   const hints={
     2:'Téléphone posé à plat entre vous : un joueur de chaque côté. L’écran se retourne tout seul vers celui qui joue.',
@@ -655,20 +657,28 @@ let cutH=null;
 function armCut(){ clearTimeout(cutH); if(cfg.diff==='hard') cutH=setTimeout(()=>{ try{ player.pause(); }catch(e){} },6000); }
 function stopAudio(){ clearTimeout(cutH); try{ player.pause(); }catch(e){} }
 /* ---------- Instrumental (N'oubliez pas les paroles) ---------- */
+/* Chansons écartées faute d'instrumental (mémorisées sur le téléphone) */
+const NOI_KEY='dr_noinstru_v1';
+let noInstru=new Set(); try{ noInstru=new Set(JSON.parse(localStorage.getItem(NOI_KEY)||'[]')); }catch(e){}
+function saveNoInstru(){ try{ localStorage.setItem(NOI_KEY,JSON.stringify([...noInstru])); }catch(e){} }
+const iKey=(t,a)=>norm(t)+'|'+norm(a);
+const instruCache={};
 async function findInstru(title,artist){
-  const nt=norm(title).slice(0,8), re=/instrumental|karaok|playback|backing|sans voix|sans chant/i;
+  const key=iKey(title,artist); if(instruCache[key]) return {url:instruCache[key],checked:true};
+  const nt=norm(title).slice(0,8), re=/instrumental|karaok|playback|backing|sans voix|sans chant/i; let checked=false;
   for(const term of [title+' '+artist+' instrumental', title+' karaoké']){
     let d; try{ d=await itunes(term); }catch(e){ continue; }
+    if(!d||!Array.isArray(d.results)) continue; checked=true;
     const c=(d.results||[]).filter(x=>x.previewUrl&&re.test((x.trackName||'')+' '+(x.collectionName||'')+' '+(x.artistName||''))&&norm(x.trackName||'').includes(nt));
     c.sort((a,b)=>(/instrumental/i.test(b.trackName)?1:0)-(/instrumental/i.test(a.trackName)?1:0));
-    if(c[0]) return c[0].previewUrl;
+    if(c[0]){ instruCache[key]=c[0].previewUrl; return {url:c[0].previewUrl,checked:true}; }
   }
-  return null;
+  return {url:null,checked:checked};
 }
 async function loadInstru(){
   const c=G&&G.card; if(!c||c.type!=='paroles'||G.phase!=='play'||G.instruState==='loading') return;
   const token=G.tok; G.instruState='loading'; render();
-  let url=null; try{ url=await findInstru(c.title,c.artist); }catch(e){}
+  let url=null; try{ url=(await findInstru(c.title,c.artist)).url; }catch(e){}
   if(!G||token!==G.tok||G.phase!=='play') return;
   if(!url){ G.instruState='none'; render(); return; }
   G.instruUrl=url; player.src=url; try{ player.load(); }catch(e){}
@@ -741,6 +751,32 @@ function drawSong(key){
   if(fav.length&&(!G.songs.length||Math.random()<0.4)) return draw(key+'F',fav);
   return draw(key,G.songs);
 }
+/* Tire des chansons jusqu'à en trouver une qui a un instrumental ; celles qui n'en ont pas sont écartées pour de bon */
+async function loadParoles(){
+  const token=++G.tok; let card=null, netKO=false;
+  try{
+    for(let round=0;round<3&&!card&&!netKO;round++){
+      const cands=[]; let guard=0;
+      while(cands.length<3&&guard++<30){
+        const s=drawSong('paroles');
+        if((G.favSongs||[]).indexOf(s)>=0){ cands.push({s,custom:true}); continue; }
+        if(noInstru.has(iKey(s[0],s[1]))||cands.some(c=>c.s===s)) continue;
+        cands.push({s});
+      }
+      const res=await Promise.all(cands.map(c=>c.custom?Promise.resolve({url:'custom',checked:true}):findInstru(c.s[0],c.s[1]).catch(()=>({url:null,checked:false}))));
+      if(!G||token!==G.tok||G.phase!=='play') return;
+      res.forEach((r,i)=>{ if(!r.url&&r.checked){ noInstru.add(iKey(cands[i].s[0],cands[i].s[1])); } });
+      saveNoInstru();
+      const ok=res.findIndex(r=>r.url);
+      if(ok>=0) card={type:'paroles',title:cands[ok].s[0],artist:cands[ok].s[1],how:pick(HOW)};
+      else if(res.every(r=>!r.checked)) netKO=true;
+    }
+  }catch(e){}
+  if(!G||token!==G.tok||G.phase!=='play') return;
+  if(!card){ card=makeCard('paroles'); G.notice='Instrumental introuvable (Internet ?) → chanson tirée sans vérification.'; }
+  G.loading=false; G.card=card; render(); sfx('start'); startTimer();
+  if(cfg.instru==='auto') loadInstru();
+}
 function makeCard(m){
   if(m==='paroles'){ const s=drawSong('paroles'); return {type:'paroles',title:s[0],artist:s[1],how:pick(HOW)}; }
   const r=Math.random(), cw=G.customWords||[], ar=G.artists||[];
@@ -757,16 +793,18 @@ function pickMode(m){
   let dur=p.malus||G.baseDur; if(p.hand&&p.hand.time) dur=Math.min(dur,p.hand.time); if(p.bonus) dur+=p.bonus; p.malus=0; p.bonus=0;
   G.total=dur; G.timeLeft=dur; G.running=false; G.instruState='idle'; G.instruUrl=null;
   if(m==='paroles'&&cfg.instru==='auto') unlockAudio();
-  if(m==='blind'){ G.loading=true; unlockAudio(); render(); loadBlind(); }
-  else { G.loading=false; G.card=makeCard(m); render(); sfx('start'); startTimer(); if(m==='paroles'&&cfg.instru==='auto') loadInstru(); }
+  if(m==='paroles'&&cfg.instru!=='off'){ G.loading=true; render(); loadParoles(); }
+  else if(m==='blind'){ G.loading=true; unlockAudio(); render(); loadBlind(); }
+  else { G.loading=false; G.card=makeCard(m); render(); sfx('start'); startTimer(); }
 }
 function rerollCard(){
   const p=cur(); if(G.phase!=='play'||G.loading||p.rerolls<1) return;
   p.rerolls--; stopTimer(); stopAudio();
   G.timeLeft=G.total; G.needTap=false; G.notice=''; G.instruState='idle'; G.instruUrl=null; G.tok++;
   if(G.mode==='paroles'&&cfg.instru==='auto') unlockAudio();
-  if(G.mode==='blind'){ G.loading=true; G.card=null; unlockAudio(); render(); loadBlind(); }
-  else { G.card=makeCard(G.mode); render(); sfx('start'); startTimer(); if(G.mode==='paroles'&&cfg.instru==='auto') loadInstru(); }
+  if(G.mode==='paroles'&&cfg.instru!=='off'){ G.loading=true; G.card=null; render(); loadParoles(); }
+  else if(G.mode==='blind'){ G.loading=true; G.card=null; unlockAudio(); render(); loadBlind(); }
+  else { G.card=makeCard(G.mode); render(); sfx('start'); startTimer(); }
 }
 
 /* ---------- Blind test : extraits iTunes (30 s) ---------- */
@@ -1015,6 +1053,7 @@ function timerHTML(){
 }
 function clueHTML(){
   const c=G.card;
+  if(G.mode==='paroles'&&(!c||G.loading)) return '<div class="card"><div class="tag">🎤 N’oubliez pas les paroles</div><div class="spin"></div><div class="sub">Recherche d’une chanson avec instrumental…</div></div>';
   if(G.mode==='blind'&&(!c||G.loading)) return '<div class="card"><div class="tag">🎧 Blind test</div><div class="spin"></div><div class="sub">Recherche d’un extrait…</div></div>';
   if(!c) return '';
   if(c.type==='blind') return '<div class="card"><div class="tag">🎧 Blind test</div><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="q">Quel titre ? Quel artiste ?</div>'+(cfg.diff==='easy'&&c.hint?'<div class="sub" style="display:block">💡 Style : '+esc(c.hint)+'</div>':'')+(cfg.diff==='hard'?'<div class="sub" style="display:block">🔥 Extrait de 6 s seulement</div>':'')+'</div>';
@@ -1223,6 +1262,7 @@ document.addEventListener('click',e=>{
     case 'again': enterFS(); startGame(); break;
     case 'pick': pickMode(b.dataset.m); break;
     case 'instru': toggleInstru(); break;
+    case 'resetinstru': noInstru=new Set(); saveNoInstru(); syncSetup(); toast('Liste réinitialisée'); break;
     case 'found': if(G&&G.phase==='play'&&b.dataset.i!==undefined) G.buzz=Number(b.dataset.i); endPlay(false); break;
     case 'slot':{ const s=b.dataset.s, i=cfg.seats.indexOf(s);
       if(seatSel===null){ if(i>=0) seatSel=s; }
