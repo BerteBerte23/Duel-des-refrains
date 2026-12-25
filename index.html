@@ -228,6 +228,7 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 .multi .cell .btn{font-size:17px;padding:11px 10px}
 .multi .cell .dense .btn,.multi .cell .dgrid .btn{font-size:15px;padding:9px 6px}
 .multi .cell .q{font-size:17px}
+.lnkbtn{display:block;text-align:center;text-decoration:none;margin-top:10px;font-size:15px}
 .dopts.big{flex:none;width:100%}
 .dopts.big button{flex:1 1 0;min-width:0;padding:12px 2px;font-size:18px}
 .multi #menuBtn{z-index:7}
@@ -1066,7 +1067,7 @@ function answerHTML(){
   if(c.type==='blind') return '<div class="card"><div class="tag">La réponse</div>'+(c.cover?'<img class="cover" alt="" src="'+esc(c.cover)+'">':'')+'<div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div></div>';
   if(c.type==='paroles'){
     const q=encodeURIComponent('paroles '+c.title+' '+c.artist);
-    return '<div class="card"><div class="tag">🎤 '+esc(c.how)+'</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">🔎 Vérifier les paroles</a></div>';
+    return '<div class="card"><div class="tag">🎤 '+esc(c.how)+'</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><a class="btn gold lnkbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">📖 Voir les paroles (page web)</a></div>';
   }
   const t={mot:'Une phrase avec le mot « '+esc(c.value)+' » ?',artiste:'Un morceau de '+esc(c.value)+' ?',theme:'Une chanson sur '+esc(c.value)+' ?'}[c.kind];
   return '<div class="card"><div class="tag">⭐ Staraoké</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+t+'</div></div>';
