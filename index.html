@@ -853,7 +853,17 @@ function drawSong(key){
   if(fresh.length<Math.min(8,pool.length)){   /* liste (presque) épuisée : on repart de zéro pour ces chansons */
     const ks=new Set(pool.map(x=>iKey(x[0],x[1]))); seen=seen.filter(k=>!ks.has(k)); saveSeen(); fresh=pool;
   }
-  return fresh[rnd(fresh.length)];
+  /* Variété d'artistes : on tire d'abord un ARTISTE (pas une chanson), pour qu'un artiste qui a beaucoup de titres
+     (Mozart, Starmania…) ne revienne pas plus souvent que les autres. Compteur : un artiste déjà passé récemment est
+     écarté, et plus il est déjà passé dans le cycle, moins il a de chances. */
+  const by={}; fresh.forEach(x=>{ const a=norm(x[1]); (by[a]=by[a]||[]).push(x); });
+  const arts=Object.keys(by), cnt={}, rec=[];
+  seen.forEach(k=>{ const a=k.slice(k.lastIndexOf('|')+1); cnt[a]=(cnt[a]||0)+1; });
+  for(let i=seen.length-1;i>=0&&rec.length<Math.min(6,arts.length-1);i--){ const a=seen[i].slice(seen[i].lastIndexOf('|')+1); if(rec.indexOf(a)<0) rec.push(a); }
+  let cand=arts.filter(a=>rec.indexOf(a)<0); if(!cand.length) cand=arts;
+  const w=cand.map(a=>1/(1+(cnt[a]||0))), tot=w.reduce((x,y)=>x+y,0); let r=Math.random()*tot, pickA=cand[cand.length-1];
+  for(let i=0;i<cand.length;i++){ r-=w[i]; if(r<=0){ pickA=cand[i]; break; } }
+  const l=by[pickA]; return l[rnd(l.length)];
 }
 function drawFilm(){
   const L=G.lang||'all', pool=FILMS.filter(f=>L==='all'||f[3]===L);
