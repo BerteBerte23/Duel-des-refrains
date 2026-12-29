@@ -214,6 +214,38 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
   .zone-inner{padding:8px 12px}
 }
 
+/* ---------- Grand écran (Fold ouvert) : zones tactiles plus grandes ---------- */
+@media (min-width:600px) and (min-height:600px){
+  .btn{min-height:60px;font-size:20px;padding:14px 18px}
+  .dense .btn{min-height:54px;font-size:18px;padding:10px 14px}
+  .mb{min-height:104px;font-size:18px}.mb .ic{font-size:40px}
+  .dense .mb{min-height:72px;font-size:16px}.dense .mb .ic{font-size:30px}
+  .dseg button,.dopts button{min-height:56px;font-size:19px}
+  .dense .dseg button{min-height:48px;font-size:17px;padding:8px 4px}
+  .dopts button{font-size:22px}
+  .seg button{min-height:52px;font-size:18px}
+  .tog{min-height:60px}.gen{padding:12px 16px;font-size:16px}
+  .slot{min-height:60px}
+  .chip{padding:8px 12px}
+  .lnkbtn{min-height:56px;display:flex;align-items:center;justify-content:center}
+}
+/* 4 jeux + Surprise : 3 colonnes pour que tout tienne à l'écran */
+.grid.six{grid-template-columns:repeat(3,1fr);gap:8px}
+.grid.six .mb{font-size:clamp(11px,1.7dvh,14px);min-height:clamp(58px,9dvh,84px);padding:6px 3px;flex-direction:column}
+.grid.six .mb .ic{font-size:clamp(22px,3.8dvh,30px)}
+.dense .grid.six .mb{flex-direction:column;min-height:54px;font-size:11px}
+.dense .grid.six .mb .ic{font-size:22px}
+@media (min-width:600px) and (min-height:600px){
+  .grid.six .mb,.multi .cell .grid.six .mb{min-height:92px;font-size:15px}.grid.six .mb .ic{font-size:32px}
+  .dense .grid.six .mb,.multi .cell .dense .grid.six .mb{min-height:76px;font-size:14px}
+}
+.mb.lang{border-style:dashed;background:#ffffff10}
+.multi .cell .grid.six~.sub{display:none}
+@media (min-width:600px) and (min-height:600px) and (max-height:760px){
+  .grid.six .mb,.multi .cell .grid.six .mb{min-height:70px;font-size:13px}.grid.six .mb .ic{font-size:26px}
+  .dseg button{min-height:46px}.multi .cell .btn{min-height:50px}
+}
+
 /* ---------- Grand écran à 3-4 joueurs : une zone par joueur ---------- */
 .multi .zone-inner{flex-direction:row;gap:0;padding:0}
 .multi .zone.bottom .zone-inner,.multi .zone.top .zone-inner{padding:0}
@@ -225,8 +257,9 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 .multi .cell .chips{padding:0}
 .multi .cell .body{max-width:none}
 .multi .cell .card .big{font-size:clamp(20px,3.4dvh,30px)}
-.multi .cell .btn{font-size:17px;padding:11px 10px}
-.multi .cell .dense .btn,.multi .cell .dgrid .btn{font-size:15px;padding:9px 6px}
+.multi .cell .btn{font-size:18px;padding:12px 10px;min-height:56px}
+.multi .cell .dense .btn,.multi .cell .dgrid .btn{font-size:16px;padding:10px 6px;min-height:50px}
+.multi .cell .mb{min-height:80px}.multi .cell .dopts button{min-height:56px}
 .multi .cell .q{font-size:17px}
 .lnkbtn{display:block;text-align:center;text-decoration:none;margin-top:10px;font-size:15px}
 .dopts.big{flex:none;width:100%}
@@ -291,7 +324,18 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
         <button class="tog" data-act="mode" data-m="blind"><span>🎧</span><span>Blind test<small>Un extrait de 30 s : trouve le titre et l’artiste</small></span><span class="ck">✓</span></button>
         <button class="tog" data-act="mode" data-m="paroles"><span>🎤</span><span>N’oubliez pas les paroles<small>Titre + artiste : chante la suite de mémoire</small></span><span class="ck">✓</span></button>
         <button class="tog" data-act="mode" data-m="star"><span>⭐</span><span>Staraoké<small>Un mot, un artiste ou un thème : chante une chanson qui colle</small></span><span class="ck">✓</span></button>
+        <button class="tog" data-act="mode" data-m="replique"><span>🎬</span><span>Répliques de films<small>Un film et un personnage : dis sa réplique culte</small></span><span class="ck">✓</span></button>
       </div>
+    </div>
+
+    <div class="sec">
+      <h2>Langue des chansons</h2>
+      <div class="seg">
+        <button data-act="cfg" data-key="lang" data-v="all">🌍 Toutes</button>
+        <button data-act="cfg" data-key="lang" data-v="fr">🇫🇷 Françaises</button>
+        <button data-act="cfg" data-key="lang" data-v="int">🌐 Internationales</button>
+      </div>
+      <p class="foot" id="langHint" style="margin:8px 0 0"></p>
     </div>
 
     <div class="sec">
@@ -377,7 +421,7 @@ textarea{width:100%;background:#ffffff14;border:2px solid #ffffff26;border-radiu
 const GENRES={
  chanson:['🥖','Chanson française'],varfr:['🎙️','Variété & pop FR'],rapfr:['🎤','Rap & urbain FR'],rock:['🎸','Rock & indé'],
  pop:['✨','Pop internationale'],retro:['🪩','Disco, années 80-90'],cine:['🎬','Ciné & Disney'],latino:['💃','Latino'],
- soul:['🎷','Soul, reggae & hip-hop'],electro:['🎧','Électro & dance'],musical:['🎭','Comédies musicales'],disney:['🏰','Disney'],noel:['🎄','Noël']
+ soul:['🎷','Soul, reggae & hip-hop'],electro:['🎧','Électro & dance'],musical:['🎭','Comédies musicales FR'],disney:['🏰','Disney'],noel:['🎄','Noël'],staracademy:['🌟','Star Academy'],grease:['🕺','Grease']
 };
 function S(g,l){ return l.map(x=>[x[0],x[1],g]); }
 const SONGS=[].concat(
@@ -434,7 +478,23 @@ const SONGS=[].concat(
   ['Victime de ma victoire','Mozart, l’opéra rock'],['L’Opérap','Mozart, l’opéra rock'],['Dors mon ange','Mozart, l’opéra rock'],['J’accuse mon père','Mozart, l’opéra rock'],
   ['Debout les fous','Mozart, l’opéra rock'],['Si je défaille','Mozart, l’opéra rock'],['Penser l’impossible','Mozart, l’opéra rock'],['Le trublion','Mozart, l’opéra rock'],
   ['Être à la hauteur','Le Roi Soleil'],['Je fais de toi mon essentiel','Le Roi Soleil'],['Un geste de vous','Le Roi Soleil'],['Ça marche','Le Roi Soleil'],
-  ['Encore du temps','Le Roi Soleil'],['Contre ceux d’en haut','Le Roi Soleil'],['À qui la faute ?','Le Roi Soleil'],['Alors d’accord','Le Roi Soleil'],['Entre ciel et terre','Le Roi Soleil']]),
+  ['Encore du temps','Le Roi Soleil'],['Contre ceux d’en haut','Le Roi Soleil'],['À qui la faute ?','Le Roi Soleil'],['Alors d’accord','Le Roi Soleil'],['Entre ciel et terre','Le Roi Soleil'],
+  ['Les Rois du monde','Roméo et Juliette'],['On dit dans la rue','Roméo et Juliette'],['Vérone','Roméo et Juliette'],['La haine','Roméo et Juliette'],
+  ['J’ai peur','Roméo et Juliette'],['Comment lui dire ?','Roméo et Juliette'],['Les beaux, les laids','Roméo et Juliette'],
+  ['Le Temps des cathédrales','Notre-Dame de Paris'],['Les Sans-papiers','Notre-Dame de Paris'],['Bohémienne','Notre-Dame de Paris'],['Belle','Notre-Dame de Paris'],
+  ['Déchiré','Notre-Dame de Paris'],['Ces diamants-là','Notre-Dame de Paris'],['La Fête des fous','Notre-Dame de Paris'],['Le Pape des fous','Notre-Dame de Paris'],
+  ['La Sorcière','Notre-Dame de Paris'],['Les Portes de Paris','Notre-Dame de Paris'],['La Cour des miracles','Notre-Dame de Paris'],['Le Mot Phoebus','Notre-Dame de Paris'],
+  ['Beau comme le soleil','Notre-Dame de Paris'],['Anarkia','Notre-Dame de Paris'],['Ma maison, c’est ta maison','Notre-Dame de Paris'],['Les Oiseaux qu’on met en cage','Notre-Dame de Paris'],
+  ['Danse mon Esmeralda','Notre-Dame de Paris'],['Dieu que le monde est injuste','Notre-Dame de Paris'],['Vivre','Notre-Dame de Paris'],['Ave Maria païen','Notre-Dame de Paris'],
+  ['Quand on arrive en ville','Starmania'],['La Complainte de la serveuse automate','Starmania'],['Le Blues du businessman','Starmania'],['Un garçon pas comme les autres','Starmania'],
+  ['La Chanson de Ziggy','Starmania'],['Monopolis','Starmania'],['Les uns contre les autres','Starmania'],['Quand on n’a plus rien à perdre','Starmania'],
+  ['Le monde est stone','Starmania'],['S.O.S. d’un terrien en détresse','Starmania'],['Besoin d’amour','Starmania'],['Banlieue nord','Starmania'],
+  ['Les adieux d’un sex symbol','Starmania'],['Petite musique terrienne','Starmania'],['Un enfant de la pollution','Starmania']]),
+ S('staracademy',[['Au soleil','Jenifer'],['J’attends l’amour','Jenifer'],['Ma révolution','Jenifer'],['Donne-moi le temps','Jenifer'],['Des mots qui résonnent','Jenifer'],
+  ['Notre idylle','Jenifer'],['Le souvenir de ce jour','Jenifer'],['C’est de l’or','Jenifer'],['Tu seras','Emma Daumas'],['Sans toi','Lénie'],['Domino','Lénie'],
+  ['Chaque seconde','Pierre Garnier'],['Je pars mais je reste','Charles Doré'],['Le jeu','Julien Lieb'],['Au bout de mes rêves','Jean-Jacques Goldman']]),
+ S('grease',[['Summer Nights','Grease'],['Hopelessly Devoted to You','Grease'],['You’re the One That I Want','Grease'],['Sandy','Grease'],['Beauty School Dropout','Grease'],
+  ['Look at Me, I’m Sandra Dee','Grease'],['Greased Lightnin’','Grease'],['We Go Together','Grease']]),
  S('disney',[['Hakuna Matata','Le Roi Lion'],['L’amour brille sous les étoiles','Le Roi Lion'],['Je voudrais déjà être roi','Le Roi Lion'],['L’Histoire de la vie','Le Roi Lion'],
   ['Libérée, délivrée','La Reine des neiges'],['Ce rêve bleu','Aladdin'],['Nuits d’Arabie','Aladdin'],['Sous l’océan','La Petite Sirène'],['Embrasse-la','La Petite Sirène'],
   ['Histoire éternelle','La Belle et la Bête'],['L’Air du vent','Pocahontas'],['Au détour de la rivière','Pocahontas'],['Comme un homme','Mulan'],['Rien qu’un jour','Le Bossu de Notre-Dame'],
@@ -460,10 +520,10 @@ const SONGS=[].concat(
   ['Fairytale of New York','The Pogues'],['Driving Home for Christmas','Chris Rea'],['Happy Xmas (War Is Over)','John Lennon'],
   ['Feliz Navidad','José Feliciano'],['Wonderful Christmastime','Paul McCartney'],['Santa Tell Me','Ariana Grande']])
 );
+/* N'oubliez pas les paroles : uniquement sur les refrains */
 const HOW=[
- 'Chante le refrain','Chante le refrain','Chante le refrain',
- 'Chante le début du premier couplet','Chante la fin du refrain',
- 'Chante le refrain en entier','Chante ce que tu connais de la chanson'
+ 'Chante le refrain','Chante le refrain','Chante le refrain en entier',
+ 'Chante le début du refrain','Chante la fin du refrain','Complète le refrain'
 ];
 const WORDS=['amour','nuit','cœur','soleil','pluie','danse','rêve','mer','étoile','liberté','ciel','feu','vie','toujours','jamais','bébé',
  'fleur','rouge','route','train','Paris','monde','temps','larme','vent','minuit','été','hiver','maman','café','voyage','musique','fête',
@@ -480,7 +540,8 @@ const ARTISTS=[].concat(
  S('latino',[['Shakira'],['Bad Bunny'],['Ricky Martin'],['Gipsy Kings'],['Enrique Iglesias']]).map(x=>[x[0],x[2]]),
  S('soul',[['Stevie Wonder'],['Aretha Franklin'],['Bob Marley'],['Amy Winehouse'],['Eminem'],['Marvin Gaye'],['Jay-Z']]).map(x=>[x[0],x[2]]),
  S('electro',[['Daft Punk'],['David Guetta'],['Avicii'],['Martin Garrix']]).map(x=>[x[0],x[2]]),
- S('musical',[['Mozart, l’opéra rock'],['Le Roi Soleil'],['Emmanuel Moire']]).map(x=>[x[0],x[2]]),
+ S('musical',[['Mozart, l’opéra rock'],['Le Roi Soleil'],['Emmanuel Moire'],['Starmania'],['Notre-Dame de Paris'],['Roméo et Juliette']]).map(x=>[x[0],x[2]]),
+ S('staracademy',[['Jenifer'],['Pierre Garnier'],['Emma Daumas']]).map(x=>[x[0],x[2]]),
  S('noel',[['Mariah Carey'],['Michael Bublé'],['Wham!']]).map(x=>[x[0],x[2]])
 );
 const THEMES=['la mer','la pluie','un prénom','un animal','une couleur','une ville','l’été','la fête','un jour de la semaine','une chanson triste',
@@ -489,8 +550,34 @@ const THEMES=['la mer','la pluie','un prénom','un animal','une couleur','une vi
 const MODES={
  blind:{icon:'🎧',label:'Blind test',short:'Blind test'},
  paroles:{icon:'🎤',label:'N’oubliez pas<br>les paroles',short:'N’oubliez pas les paroles'},
- star:{icon:'⭐',label:'Staraoké',short:'Staraoké'}
+ star:{icon:'⭐',label:'Staraoké',short:'Staraoké'},
+ replique:{icon:'🎬',label:'Répliques<br>de films',short:'Répliques de films'}
 };
+
+/* Répliques de films : l'appli ne donne QUE le film et le personnage (jamais le texte de la réplique) */
+const FILMS=[
+ ['Les Tontons flingueurs','Fernand Naudin',1963,'fr'],['Le Dîner de cons','François Pignon',1998,'fr'],['Les Visiteurs','Jacquouille la Fripouille',1993,'fr'],
+ ['Les Visiteurs','Godefroy de Montmirail',1993,'fr'],['Astérix et Obélix : Mission Cléopâtre','Numérobis',2002,'fr'],['Astérix et Obélix : Mission Cléopâtre','Cléopâtre',2002,'fr'],
+ ['Astérix et Obélix : Mission Cléopâtre','Amonbofis',2002,'fr'],['OSS 117 : Le Caire, nid d’espions','OSS 117',2006,'fr'],['La Guerre des boutons','',1962,'fr'],
+ ['La Cité de la peur','Serge Karamazov',1994,'fr'],['Le Père Noël est une ordure','Thérèse',1982,'fr'],['Les Bronzés font du ski','Jean-Claude Dusse',1979,'fr'],
+ ['Bienvenue chez les Ch’tis','Antoine Bailleul',2008,'fr'],['Intouchables','Driss',2011,'fr'],['La Grande Vadrouille','Stanislas Lefort',1966,'fr'],
+ ['Le Gendarme de Saint-Tropez','Ludovic Cruchot',1964,'fr'],
+ ['Star Wars, épisode V : L’Empire contre-attaque','Dark Vador',1980,'int'],['Terminator','Le Terminator',1984,'int'],['Titanic','Jack Dawson',1997,'int'],
+ ['Forrest Gump','Forrest Gump',1994,'int'],['Le Parrain','Don Vito Corleone',1972,'int'],['Casablanca','Rick Blaine',1942,'int'],['Shining','Jack Torrance',1980,'int'],
+ ['E.T. l’extra-terrestre','E.T.',1982,'int'],['Gladiator','Maximus',2000,'int'],['Matrix','Morpheus',1999,'int'],['Retour vers le futur','Doc Brown',1985,'int'],
+ ['Toy Story','Buzz l’Éclair',1995,'int'],['Dirty Dancing','Johnny Castle',1987,'int'],['Pulp Fiction','Jules Winnfield',1994,'int'],['Rocky','Rocky Balboa',1976,'int'],
+ ['Le Seigneur des anneaux : La Communauté de l’anneau','Gandalf',2001,'int'],['Shrek','L’Âne',2001,'int'],['Indiana Jones : Les Aventuriers de l’arche perdue','Indiana Jones',1981,'int'],
+ ['Harry Potter à l’école des sorciers','Hagrid',2001,'int'],['Jurassic Park','Dr Ian Malcolm',1993,'int'],['Top Gun','Maverick',1986,'int'],['Les Dents de la mer','Chief Brody',1975,'int']
+];
+const HOWQ=['Dis sa réplique culte','Joue la réplique culte, avec le ton !','Fais la scène avec la voix du personnage','Retrouve une réplique célèbre'];
+
+/* Langue des chansons : « fr » = chantée en français, « int » = autre langue */
+const FR_GENRES=['chanson','varfr','rapfr','musical','disney','staracademy'];
+const FR_TITLES=new Set(['Voyage voyage','Ça plane pour moi','Les Sunlights des tropiques','Marcia Baila','Ella, elle l’a','Il jouait du piano debout','Dur dur d’être bébé',
+  'Besoin de rien, envie de toi','Nuit de folie','Plus près des étoiles','Libertine','Sans contrefaçon','Week-end à Rome','On va s’aimer','Évidemment','Quand la musique est bonne',
+  'Envole-moi','Ça c’est vraiment toi','Né quelque part','Libérée, délivrée','Petit Papa Noël','Le vent nous portera','Les Démons de minuit','L’Hymne de nos campagnes']);
+function songLang(s){ return (FR_TITLES.has(s[0])||FR_GENRES.indexOf(s[2])>=0)?'fr':'int'; }
+function langOk(s,l){ return !l||l==='all'||s[2]==='perso'||songLang(s)===l; }
 
 /* Jokers (fx : points, mult, reroll, bonus, malus, gage, steal) — {T} = joueur suivant, {F} = celui qui joue le joker */
 const JOK_NORM=[
@@ -547,8 +634,8 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clea
    ===================================================================== */
 const CFG_KEY='dr_cfg_v1', GAME_KEY='dr_game_v1';
 const allGenresOn=()=>Object.keys(GENRES).reduce((o,g)=>(o[g]=true,o),{});
-let cfg={n:2,layout:'face',seats:['B0','T0'],names:['','','',''],modes:{blind:true,paroles:true,star:true},duration:15,diff:'mid',instru:'auto',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
-try{ const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(s){ cfg=Object.assign(cfg,s); cfg.modes=Object.assign({blind:true,paroles:true,star:true},s.modes||{}); cfg.genres=Object.assign(allGenresOn(),s.genres||{}); cfg.custom=Object.assign({songs:'',artists:'',words:''},s.custom||{}); } }catch(e){}
+let cfg={n:2,layout:'face',seats:['B0','T0'],names:['','','',''],modes:{blind:true,paroles:true,star:true,replique:true},duration:15,diff:'mid',instru:'auto',lang:'all',target:7,sound:true,genres:allGenresOn(),custom:{songs:'',artists:'',words:''}};
+try{ const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(s){ cfg=Object.assign(cfg,s); cfg.modes=Object.assign({blind:true,paroles:true,star:true,replique:true},s.modes||{}); if(['all','fr','int'].indexOf(cfg.lang)<0) cfg.lang='all'; cfg.genres=Object.assign(allGenresOn(),s.genres||{}); cfg.custom=Object.assign({songs:'',artists:'',words:''},s.custom||{}); } }catch(e){}
 /* Places : B = bas, T = haut du téléphone (vu depuis le bas) ; 0 = gauche, 1 = droite */
 const SLOTS=['T0','T1','B0','B1'];
 function defSeats(n){ return ['B0','T0','B1','T1'].slice(0,Math.max(2,Math.min(4,n))); }
@@ -612,8 +699,9 @@ function syncSetup(){
   }
   renderSeats();
   $('#genres').innerHTML=Object.keys(GENRES).map(g=>'<button class="gen'+(cfg.genres[g]?' on':'')+'" data-act="genre" data-g="'+g+'">'+GENRES[g][0]+' '+GENRES[g][1]+'</button>').join('');
-  const nS=songPool().length, nC=customSongs().length;
-  $('#genreHint').textContent=nS+' chansons dans les styles cochés'+(nC?' · '+nC+' à vous (elles sortent plus souvent)':'')+'.';
+  const pool=songPool(), nS=pool.length, nC=customSongs().length, nF=pool.filter(x=>songLang(x)==='fr').length;
+  $('#genreHint').textContent=nS+' chansons dans les styles cochés ('+nF+' en français, '+(nS-nF)+' en d’autres langues)'+(nC?' · '+nC+' à vous (elles sortent plus souvent)':'')+'.';
+  $('#langHint').textContent={all:'Chansons françaises et internationales mélangées.',fr:'Uniquement des chansons en français (blind test, N’oubliez pas les paroles et répliques de films).',int:'Uniquement des chansons en langues étrangères (blind test, N’oubliez pas les paroles et répliques de films).'}[cfg.lang||'all'];
   let saved=null; try{ saved=localStorage.getItem(GAME_KEY); }catch(e){}
   $('#resumeBtn').hidden=!saved;
 }
@@ -708,17 +796,19 @@ const fmt=n=>{ const f=Math.floor(n); return n%1?(f?f+'½':'½'):String(f); };
 
 function startGame(){
   const songs=songPool(), fav=customSongs();
-  let modes=enabledModes();
+  let modes=enabledModes(), lang=cfg.lang||'all';
+  if(lang!=='all'&&songs.length&&!songs.some(x=>langOk(x,lang))&&!fav.length){ toast('Aucune chanson dans cette langue pour ces styles : toutes les langues'); lang='all'; }
   if(!songs.length&&!fav.length){
-    if(modes.some(m=>m!=='star')&&modes.includes('star')) toast('Aucune chanson : seul le Staraoké est jouable');
-    modes=modes.filter(m=>m==='star');
+    const free=modes.filter(m=>m==='star'||m==='replique');
+    if(free.length&&free.length<modes.length) toast('Aucune chanson : seuls Staraoké et répliques de films sont jouables');
+    modes=free;
   }
   if(!modes.length){ toast('Coche au moins un style musical ou ajoute tes chansons'); return; }
   ensureAC(); unlockAudio();
   bags={};
   G={
     players:Array.from({length:cfg.n},(_,i)=>({name:(cfg.names[i]||'').trim()||('Joueur '+(i+1)),color:COLORS[i],score:0,streak:0,run:0,hand:null,goldAt:null,mult:1,bonus:0,malus:0,rerolls:0,gage:null})),
-    layout:cfg.layout, seats:fitSeats(cfg.seats,cfg.n), target:cfg.target, baseDur:cfg.duration, modes:modes, songs:songs, favSongs:fav, artists:artistPool(), customWords:customWords(), comeback:null, pendingComeback:false,
+    layout:cfg.layout, seats:fitSeats(cfg.seats,cfg.n), target:cfg.target, baseDur:cfg.duration, modes:modes, lang:lang, songs:songs, favSongs:fav, artists:artistPool(), customWords:customWords(), comeback:null, pendingComeback:false,
     cur:rnd(cfg.n), turnOf:null, duel:false, rd:false, phase:'pick', round:1, msg:'', mode:null, card:null, loading:false, needTap:false, notice:'',
     total:cfg.duration, timeLeft:cfg.duration, running:false, joker:null, tok:0
   };
@@ -731,7 +821,7 @@ function showGame(){
 function showSetup(){
   stopTimer(); stopAudio();
   $('#screen-game').classList.add('hidden'); $('#screen-setup').classList.remove('hidden');
-  G=null; syncSetup();
+  G=null; syncSetup(); updateMedia();
 }
 function saveGame(){ try{ localStorage.setItem(GAME_KEY,JSON.stringify(Object.assign({},G,{phase:'pick',mode:null,card:null,loading:false,running:false,joker:null,notice:'',needTap:false,comeback:null,pendingComeback:false}))); }catch(e){} }
 function clearGame(){ try{ localStorage.removeItem(GAME_KEY); }catch(e){} }
@@ -747,10 +837,15 @@ function resumeGame(){
 }
 
 /* ---------- Choix du jeu & cartes ---------- */
+function langPool(){ const L=G.lang||'all'; return G.songs.filter(x=>langOk(x,L)); }
 function drawSong(key){
-  const fav=G.favSongs||[];
-  if(fav.length&&(!G.songs.length||Math.random()<0.4)) return draw(key+'F',fav);
-  return draw(key,G.songs);
+  const fav=G.favSongs||[], L=G.lang||'all', pool=langPool();
+  if(fav.length&&(!pool.length||Math.random()<0.4)) return draw(key+'F',fav);
+  return draw(key+':'+L,pool);
+}
+function drawFilm(){
+  const L=G.lang||'all', pool=FILMS.filter(f=>L==='all'||f[3]===L);
+  return draw('film:'+L,pool.length?pool:FILMS);
 }
 /* Tire des chansons jusqu'à en trouver une qui a un instrumental ; celles qui n'en ont pas sont écartées pour de bon */
 async function loadParoles(){
@@ -779,6 +874,7 @@ async function loadParoles(){
   if(cfg.instru==='auto') loadInstru();
 }
 function makeCard(m){
+  if(m==='replique'){ const f=drawFilm(); return {type:'replique',film:f[0],who:f[1],year:f[2],how:pick(HOWQ)}; }
   if(m==='paroles'){ const s=drawSong('paroles'); return {type:'paroles',title:s[0],artist:s[1],how:pick(HOW)}; }
   const r=Math.random(), cw=G.customWords||[], ar=G.artists||[];
   if(cw.length&&Math.random()<0.3) return {type:'star',kind:'mot',value:draw('motsF',cw)};
@@ -834,7 +930,7 @@ async function findTrack(){
     try{
       const d=await itunes(s[0]+' '+s[1]);
       const na=norm(s[1]), nt=norm(s[0]);
-      const hit=(d.results||[]).find(x=>x.previewUrl && (s[2]==='musical'||s[2]==='disney'||norm(x.artistName).includes(na)||na.includes(norm(x.artistName))) && (norm(x.trackName).includes(nt.slice(0,8))||nt.includes(norm(x.trackName).slice(0,8))));
+      const hit=(d.results||[]).find(x=>x.previewUrl && (s[2]==='musical'||s[2]==='disney'||s[2]==='grease'||norm(x.artistName).includes(na)||na.includes(norm(x.artistName))) && (norm(x.trackName).includes(nt.slice(0,8))||nt.includes(norm(x.trackName).slice(0,8))));
       if(hit) return {title:hit.trackName,artist:hit.artistName,cover:(hit.artworkUrl100||'').replace('100x100','200x200'),preview:hit.previewUrl,hint:(GENRES[s[2]]?GENRES[s[2]][1]:'')};
     }catch(e){ if(k===2) throw e; }
   }
@@ -1059,6 +1155,7 @@ function clueHTML(){
   if(!c) return '';
   if(c.type==='blind') return '<div class="card"><div class="tag">🎧 Blind test</div><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="q">Quel titre ? Quel artiste ?</div>'+(cfg.diff==='easy'&&c.hint?'<div class="sub" style="display:block">💡 Style : '+esc(c.hint)+'</div>':'')+(cfg.diff==='hard'?'<div class="sub" style="display:block">🔥 Extrait de 6 s seulement</div>':'')+'</div>';
   if(c.type==='paroles') return '<div class="card"><div class="tag">🎤 N’oubliez pas les paroles</div><div class="big">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><div class="how">'+esc(c.how)+' !</div></div>';
+  if(c.type==='replique') return '<div class="card"><div class="tag">🎬 Répliques de films</div><div class="big">'+esc(c.film)+'</div><div class="art">'+(c.who?'Personnage : '+esc(c.who)+' · ':'')+c.year+'</div><div class="how">'+esc(c.how)+' !</div></div>';
   const intro={mot:'Chante une phrase qui contient le mot',artiste:'Chante un morceau de',theme:'Chante une chanson qui parle de'}[c.kind];
   return '<div class="card"><div class="tag">⭐ Staraoké</div><div class="how">'+intro+'</div><div class="big word">'+esc(c.value)+'</div></div>';
 }
@@ -1068,6 +1165,10 @@ function answerHTML(){
   if(c.type==='paroles'){
     const q=encodeURIComponent('paroles '+c.title+' '+c.artist);
     return '<div class="card"><div class="tag">🎤 '+esc(c.how)+'</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.title)+'</div><div class="art">'+esc(c.artist)+'</div><a class="btn gold lnkbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">📖 Voir les paroles (page web)</a></div>';
+  }
+  if(c.type==='replique'){
+    const q=encodeURIComponent('réplique culte '+c.film+(c.who?' '+c.who:''));
+    return '<div class="card"><div class="tag">🎬 '+esc(c.how)+'</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+esc(c.film)+'</div><div class="art">'+(c.who?esc(c.who):'')+'</div><a class="btn gold lnkbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q='+q+'">🔎 Voir les répliques (page web)</a></div>';
   }
   const t={mot:'Une phrase avec le mot « '+esc(c.value)+' » ?',artiste:'Un morceau de '+esc(c.value)+' ?',theme:'Une chanson sur '+esc(c.value)+' ?'}[c.kind];
   return '<div class="card"><div class="tag">⭐ Staraoké</div><div class="big" style="font-size:clamp(20px,4dvh,30px)">'+t+'</div></div>';
@@ -1096,8 +1197,11 @@ function bodyHTML(side,viewer){
      h+=handBanner(p);
      h+='<div class="dseg"><button data-act="duel" data-v="0" class="'+(G.duel?'':'on')+'">🎯 Seul</button><button data-act="duel" data-v="1" class="d '+(G.duel?'on':'')+'">⚔️ Défi</button></div>';
      if(G.duel) h+='<div class="sub">Tous répondent : le gagnant marque, les autres perdent leur série.</div>';
-     h+='<div class="grid'+(G.modes.length===1?' one':'')+'">'+G.modes.map(m=>'<button class="mb" data-act="pick" data-m="'+m+'"><span class="ic">'+MODES[m].icon+'</span><span>'+MODES[m].label+'</span></button>').join('')
-       +(G.modes.length>1?'<button class="mb" data-act="pick" data-m="rand"><span class="ic">🎲</span><span>Surprise !</span></button>':'')+'</div>';
+     const L=G.lang||'all', needL=G.modes.some(m=>m!=='star'), nt=G.modes.length+(G.modes.length>1?1:0)+(needL?1:0);
+     const LT={all:['🌍','Chansons<br>toutes langues'],fr:['🇫🇷','Chansons<br>françaises'],int:['🌐','Chansons<br>internationales']}[L];
+     h+='<div class="grid'+(nt===2&&G.modes.length===1?' one':'')+(nt>=5?' six':'')+'">'+G.modes.map(m=>'<button class="mb" data-act="pick" data-m="'+m+'"><span class="ic">'+MODES[m].icon+'</span><span>'+MODES[m].label+'</span></button>').join('')
+       +(G.modes.length>1?'<button class="mb" data-act="pick" data-m="rand"><span class="ic">🎲</span><span>Surprise !</span></button>':'')
+       +(needL?'<button class="mb lang" data-act="lang" data-v="next"><span class="ic">'+LT[0]+'</span><span>'+LT[1]+'</span></button>':'')+'</div>';
      h+='<div class="sub">Manche '+G.round+' · premier à '+G.target+' pts</div>';
      return h;
    }
@@ -1184,8 +1288,32 @@ function bodyHTML(side,viewer){
   }
   return '';
 }
+/* ---------- Écran de voiture / notification média (Android Auto, écran verrouillé) ----------
+   Quand un son joue, Android affiche la « session média » de la page. On la renseigne pour y voir
+   l'appli et l'activité en cours. JAMAIS le titre ni l'artiste de la chanson : l'écran est visible de tous. */
+let lastMedia='';
+function updateMedia(){
+  if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined') return;
+  let title='Duel de Refrains', artist='Prêt à jouer', album='';
+  if(G){
+    const p=cur(), sc=G.players.map(x=>x.name+' '+fmt(x.score)).join(' · ');
+    const ml=G.mode&&MODES[G.mode]?MODES[G.mode].short:'';
+    album=sc;
+    if(G.phase==='pick'){ title='Duel de Refrains'; artist='Manche '+G.round+' · '+p.name+' choisit son jeu'; }
+    else if(G.phase==='play'){ title=ml||'Duel de Refrains'; artist='Manche '+G.round+' · '+(G.rd?'Défi, tout le monde répond':p.name+' joue'); }
+    else if(G.phase==='judge'){ title=ml||'Duel de Refrains'; artist='Manche '+G.round+' · on juge la réponse'; }
+    else if(G.phase==='end'){ title='Duel de Refrains'; artist='Partie terminée'; }
+    else { title='Duel de Refrains'; artist='Manche '+G.round+' · '+p.name; }
+  }
+  const key=title+'|'+artist+'|'+album; if(key===lastMedia) return; lastMedia=key;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:artist,album:album,artwork:[
+      {src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  }catch(e){}
+}
 function render(){
   if(!G){ return; }
+  updateMedia();
   $('#screen-game').classList.toggle('side',G.layout==='side');
   const p=cur(), dense=((G.phase==='pick'||G.phase==='play')&&!!(G.msg||p.gage||p.hand||G.notice||p.rerolls||G.rd||G.duel))||(G.phase==='judge'&&(G.rd||(G.card&&G.card.type==='blind')));
   const bc='body'+(dense?' dense':'');
@@ -1245,7 +1373,16 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act;
   ensureAC();
   switch(a){
-    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout'||k==='diff'||k==='instru')?v:Number(v); saveCfg(); syncSetup(); break; }
+    case 'cfg':{ const k=b.dataset.key, v=b.dataset.v; cfg[k]=(k==='layout'||k==='diff'||k==='instru'||k==='lang')?v:Number(v); saveCfg(); syncSetup(); break; }
+    case 'lang':{
+      if(!G||G.phase!=='pick') break;
+      const needS=G.modes.some(m=>m==='blind'||m==='paroles'), order=['all','fr','int'];
+      const okL=v=>!needS||v==='all'||(G.favSongs||[]).length>0||G.songs.some(x=>langOk(x,v));
+      let k=order.indexOf(G.lang||'all'), v=null;
+      for(let n=1;n<=3;n++){ const c=order[(k+n)%3]; if(okL(c)){ v=c; break; } }
+      if(!v||v===(G.lang||'all')){ toast('Pas d’autre choix de langue avec ces styles'); break; }
+      G.lang=v; cfg.lang=v; saveCfg(); render(); break;
+    }
     case 'mode':{ const m=b.dataset.m; if(cfg.modes[m]&&enabledModes().length===1){ toast('Garde au moins un jeu'); break; } cfg.modes[m]=!cfg.modes[m]; saveCfg(); syncSetup(); break; }
     case 'sound':{ cfg.sound=!cfg.sound; saveCfg(); syncSetup(); if(cfg.sound) sfx('ok'); break; }
     case 'genre':{ const g=b.dataset.g; cfg.genres[g]=!cfg.genres[g]; saveCfg(); syncSetup(); break; }
