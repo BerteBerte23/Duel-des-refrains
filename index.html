@@ -838,10 +838,22 @@ function resumeGame(){
 
 /* ---------- Choix du jeu & cartes ---------- */
 function langPool(){ const L=G.lang||'all'; return G.songs.filter(x=>langOk(x,L)); }
+/* Mémoire des chansons déjà jouées, conservée d'une partie à l'autre : on ne rejoue une chanson
+   qu'une fois toutes les autres de la liste passées. */
+const SEEN_KEY='dr_seen_v1', SEEN_MAX=1500;
+let seen=[]; try{ seen=JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); if(!Array.isArray(seen)) seen=[]; }catch(e){ seen=[]; }
+function saveSeen(){ if(seen.length>SEEN_MAX) seen=seen.slice(-SEEN_MAX); try{ localStorage.setItem(SEEN_KEY,JSON.stringify(seen)); }catch(e){} }
+function markSeen(s){ const k=iKey(s[0],s[1]); const i=seen.indexOf(k); if(i>=0) seen.splice(i,1); seen.push(k); saveSeen(); }
 function drawSong(key){
   const fav=G.favSongs||[], L=G.lang||'all', pool=langPool();
   if(fav.length&&(!pool.length||Math.random()<0.4)) return draw(key+'F',fav);
-  return draw(key+':'+L,pool);
+  if(!pool.length) return draw(key+':'+L,pool);
+  const sv=new Set(seen);
+  let fresh=pool.filter(x=>!sv.has(iKey(x[0],x[1])));
+  if(fresh.length<Math.min(8,pool.length)){   /* liste (presque) épuisée : on repart de zéro pour ces chansons */
+    const ks=new Set(pool.map(x=>iKey(x[0],x[1]))); seen=seen.filter(k=>!ks.has(k)); saveSeen(); fresh=pool;
+  }
+  return fresh[rnd(fresh.length)];
 }
 function drawFilm(){
   const L=G.lang||'all', pool=FILMS.filter(f=>L==='all'||f[3]===L);
@@ -864,7 +876,7 @@ async function loadParoles(){
       res.forEach((r,i)=>{ if(!r.url&&r.checked){ noInstru.add(iKey(cands[i].s[0],cands[i].s[1])); } });
       saveNoInstru();
       const ok=res.findIndex(r=>r.url);
-      if(ok>=0) card={type:'paroles',title:cands[ok].s[0],artist:cands[ok].s[1],how:pick(HOW)};
+      if(ok>=0){ markSeen(cands[ok].s); card={type:'paroles',title:cands[ok].s[0],artist:cands[ok].s[1],how:pick(HOW)}; }
       else if(res.every(r=>!r.checked)) netKO=true;
     }
   }catch(e){}
@@ -875,7 +887,7 @@ async function loadParoles(){
 }
 function makeCard(m){
   if(m==='replique'){ const f=drawFilm(); return {type:'replique',film:f[0],who:f[1],year:f[2],how:pick(HOWQ)}; }
-  if(m==='paroles'){ const s=drawSong('paroles'); return {type:'paroles',title:s[0],artist:s[1],how:pick(HOW)}; }
+  if(m==='paroles'){ const s=drawSong('paroles'); markSeen(s); return {type:'paroles',title:s[0],artist:s[1],how:pick(HOW)}; }
   const r=Math.random(), cw=G.customWords||[], ar=G.artists||[];
   if(cw.length&&Math.random()<0.3) return {type:'star',kind:'mot',value:draw('motsF',cw)};
   if(r<0.6||!ar.length) return {type:'star',kind:'mot',value:draw('mots',WORDS)};
@@ -931,7 +943,7 @@ async function findTrack(){
       const d=await itunes(s[0]+' '+s[1]);
       const na=norm(s[1]), nt=norm(s[0]);
       const hit=(d.results||[]).find(x=>x.previewUrl && (s[2]==='musical'||s[2]==='disney'||s[2]==='grease'||norm(x.artistName).includes(na)||na.includes(norm(x.artistName))) && (norm(x.trackName).includes(nt.slice(0,8))||nt.includes(norm(x.trackName).slice(0,8))));
-      if(hit) return {title:hit.trackName,artist:hit.artistName,cover:(hit.artworkUrl100||'').replace('100x100','200x200'),preview:hit.previewUrl,hint:(GENRES[s[2]]?GENRES[s[2]][1]:'')};
+      if(hit){ markSeen(s); return {title:hit.trackName,artist:hit.artistName,cover:(hit.artworkUrl100||'').replace('100x100','200x200'),preview:hit.previewUrl,hint:(GENRES[s[2]]?GENRES[s[2]][1]:'')}; }
     }catch(e){ if(k===2) throw e; }
   }
   throw new Error('no track');

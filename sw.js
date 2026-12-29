@@ -1,7 +1,7 @@
 /* Service worker — Duel de Refrains
    Met en cache les fichiers de l'appli (même origine uniquement) pour un lancement instantané et hors ligne.
    Les extraits audio et la recherche iTunes ne passent jamais par le cache. */
-const CACHE = 'duel-refrains-v2';
+const CACHE = 'duel-refrains-v3';
 const FILES = [
   './',
   './index.html',
