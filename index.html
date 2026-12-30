@@ -1313,24 +1313,66 @@ function bodyHTML(side,viewer){
 /* ---------- Écran de voiture / notification média (Android Auto, écran verrouillé) ----------
    Quand un son joue, Android affiche la « session média » de la page. On la renseigne pour y voir
    l'appli et l'activité en cours. JAMAIS le titre ni l'artiste de la chanson : l'écran est visible de tous. */
-let lastMedia='';
+let lastMedia='', keepEl=null, artCache={};
+/* Son muet en boucle : tant que la partie tourne, Android Auto garde la fiche média affichée
+   (même pendant Staraoké ou les répliques, qui n'ont pas de musique). */
+function silentWav(){
+  const n=8000, b=new Uint8Array(44+n), dv=new DataView(b.buffer), w=(o,t)=>{ for(let i=0;i<t.length;i++) b[o+i]=t.charCodeAt(i); };
+  w(0,'RIFF'); dv.setUint32(4,36+n,true); w(8,'WAVEfmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,8000,true); dv.setUint32(28,8000,true); dv.setUint16(32,1,true); dv.setUint16(34,8,true); w(36,'data'); dv.setUint32(40,n,true);
+  b.fill(128,44); let bin=''; for(let i=0;i<b.length;i++) bin+=String.fromCharCode(b[i]); return 'data:audio/wav;base64,'+btoa(bin);
+}
+function keepAlive(on){
+  try{
+    if(on){
+      if(!keepEl){ keepEl=new Audio(silentWav()); keepEl.loop=true; keepEl.setAttribute('playsinline',''); }
+      if(keepEl.paused){ const pr=keepEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+    }else if(keepEl&&!keepEl.paused){ keepEl.pause(); }
+  }catch(e){}
+}
+function initMediaActions(){
+  if(initMediaActions.done||!('mediaSession' in navigator)) return; initMediaActions.done=true;
+  /* Les boutons lecture/pause de la voiture ne doivent pas couper la fiche : on la garde active. */
+  ['play','pause'].forEach(a=>{ try{ navigator.mediaSession.setActionHandler(a,()=>{ keepAlive(!!G); try{ navigator.mediaSession.playbackState='playing'; }catch(e){} }); }catch(e){} });
+}
+/* Visuel affiché par l'écran de la voiture : scores en grand (jamais la réponse du blind test) */
+function mediaArt(lines,sub,head){
+  const key=JSON.stringify([lines,sub,head]); if(artCache[key]) return artCache[key];
+  try{
+    const c=document.createElement('canvas'); c.width=c.height=512; const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,512,512); g.addColorStop(0,'#1b1530'); g.addColorStop(1,'#0c0a16'); x.fillStyle=g; x.fillRect(0,0,512,512);
+    x.textBaseline='middle'; x.fillStyle='#b9b3d6'; x.font='600 30px sans-serif'; x.textAlign='left'; x.fillText(head,28,40);
+    const n=lines.length, top=84, h=Math.min(100,(512-top-70)/Math.max(n,1));
+    lines.forEach((l,i)=>{ const y=top+h*i+h/2;
+      x.fillStyle=l.c; x.beginPath(); x.arc(44,y,13,0,7); x.fill();
+      x.fillStyle='#fff'; x.textAlign='left'; x.font='700 '+Math.round(h*0.4)+'px sans-serif'; x.fillText(l.n,72,y);
+      x.textAlign='right'; x.font='800 '+Math.round(h*0.72)+'px sans-serif'; x.fillText(l.s,484,y); });
+    x.textAlign='center'; x.fillStyle='#ffd23f'; x.font='700 30px sans-serif'; x.fillText(sub,256,482,470);
+    const u=c.toDataURL('image/png'); artCache[key]=u; if(Object.keys(artCache).length>40) artCache={}; return u;
+  }catch(e){ return null; }
+}
 function updateMedia(){
   if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined') return;
-  let title='Duel de Refrains', artist='Prêt à jouer', album='';
+  initMediaActions();
+  let title='Duel de Refrains', artist='Prêt à jouer', album='', art=null;
+  keepAlive(!!G);
   if(G){
-    const p=cur(), sc=G.players.map(x=>x.name+' '+fmt(x.score)).join(' · ');
-    const ml=G.mode&&MODES[G.mode]?MODES[G.mode].short:'';
-    album=sc;
-    if(G.phase==='pick'){ title='Duel de Refrains'; artist='Manche '+G.round+' · '+p.name+' choisit son jeu'; }
-    else if(G.phase==='play'){ title=ml||'Duel de Refrains'; artist='Manche '+G.round+' · '+(G.rd?'Défi, tout le monde répond':p.name+' joue'); }
-    else if(G.phase==='judge'){ title=ml||'Duel de Refrains'; artist='Manche '+G.round+' · on juge la réponse'; }
-    else if(G.phase==='end'){ title='Duel de Refrains'; artist='Partie terminée'; }
-    else { title='Duel de Refrains'; artist='Manche '+G.round+' · '+p.name; }
+    const p=cur(), ml=G.mode&&MODES[G.mode]?MODES[G.mode].short:'';
+    const short=G.players.map(x=>x.name.slice(0,8)+' '+fmt(x.score)).join(' · ');
+    let act;
+    if(G.phase==='pick') act=p.name+' choisit son jeu';
+    else if(G.phase==='play') act=(ml?ml+' · ':'')+(G.rd?'défi, tout le monde':p.name+' joue');
+    else if(G.phase==='judge') act=(ml?ml+' · ':'')+'on juge la réponse';
+    else if(G.phase==='end') act='Partie terminée';
+    else act=p.name;
+    title=short; artist='Manche '+G.round+' · '+act; album='Duel de Refrains';
+    art=mediaArt(G.players.map(x=>({n:x.name.slice(0,10),s:fmt(x.score),c:x.color})),act,'Duel de Refrains · manche '+G.round);
   }
   const key=title+'|'+artist+'|'+album; if(key===lastMedia) return; lastMedia=key;
   try{
-    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:artist,album:album,artwork:[
+    navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:artist,album:album,artwork:art?[{src:art,sizes:'512x512',type:'image/png'}]:[
       {src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+    navigator.mediaSession.playbackState=G?'playing':'none';
   }catch(e){}
 }
 function render(){
